@@ -69,10 +69,10 @@ export const TournamentBuilderView: React.FC<Props> = ({
 }) => {
     const { data: tournamentsResponse, isLoading: loadingTournaments, refetch: refetchTournaments } = useGetTournaments();
     const fetchedTournaments: any[] = Array.isArray(tournamentsResponse?.data)
-        ? tournamentsResponse?.data
+        ? (tournamentsResponse?.data as any[])
         : Array.isArray(tournamentsResponse)
-            ? tournamentsResponse
-            : [];
+        ? (tournamentsResponse as any[])
+        : [];
 
     const tournaments = externalTournaments ?? fetchedTournaments;
 
@@ -120,10 +120,10 @@ export const TournamentBuilderView: React.FC<Props> = ({
         query: { enabled: !!activeId },
     });
 
-    const divisions = Array.isArray(divisionsRes?.data) ? divisionsRes?.data : Array.isArray(divisionsRes) ? divisionsRes : [];
-    const events = Array.isArray(eventsRes?.data) ? eventsRes?.data : Array.isArray(eventsRes) ? eventsRes : [];
-    const competitors = Array.isArray(competitorsRes?.data) ? competitorsRes?.data : Array.isArray(competitorsRes) ? competitorsRes : [];
-    const matches = Array.isArray(matchesRes?.data) ? matchesRes?.data : Array.isArray(matchesRes) ? matchesRes : [];
+    const divisions = Array.isArray(divisionsRes?.data) ? (divisionsRes?.data as any[]) : Array.isArray(divisionsRes) ? (divisionsRes as any[]) : [];
+    const events = Array.isArray(eventsRes?.data) ? (eventsRes?.data as any[]) : Array.isArray(eventsRes) ? (eventsRes as any[]) : [];
+    const competitors = Array.isArray(competitorsRes?.data) ? (competitorsRes?.data as any[]) : Array.isArray(competitorsRes) ? (competitorsRes as any[]) : [];
+    const matches = Array.isArray(matchesRes?.data) ? (matchesRes?.data as any[]) : Array.isArray(matchesRes) ? (matchesRes as any[]) : [];
 
     const handlePresetChange = (key: keyof typeof PRESETS) => {
         setPresetKey(key);

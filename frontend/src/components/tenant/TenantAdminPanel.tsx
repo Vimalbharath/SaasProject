@@ -25,9 +25,9 @@ export const TenantAdminTournamentsSection: React.FC = () => {
     const [newFemaleLabel, setNewFemaleLabel] = useState('Women');
 
     const tournaments: any[] = Array.isArray(tenantTournaments?.data)
-        ? tenantTournaments.data
+        ? (tenantTournaments?.data as any[])
         : Array.isArray(tenantTournaments)
-        ? tenantTournaments
+        ? (tenantTournaments as any[])
         : [];
 
     const filteredTournaments = useMemo(() => {
@@ -277,6 +277,14 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                     />
                 </div>
             )}
+        </div>
+    );
+};
+
+export const TenantAdminPanel: React.FC = () => {
+    return (
+        <div>
+            <TenantAdminTournamentsSection />
         </div>
     );
 };
