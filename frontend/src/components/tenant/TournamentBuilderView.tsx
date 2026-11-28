@@ -69,10 +69,10 @@ export const TournamentBuilderView: React.FC<Props> = ({
 }) => {
     const { data: tournamentsResponse, isLoading: loadingTournaments, refetch: refetchTournaments } = useGetTournaments();
     const fetchedTournaments: any[] = Array.isArray(tournamentsResponse?.data)
-        ? tournamentsResponse.data
+        ? tournamentsResponse?.data
         : Array.isArray(tournamentsResponse)
-        ? tournamentsResponse
-        : [];
+            ? tournamentsResponse
+            : [];
 
     const tournaments = externalTournaments ?? fetchedTournaments;
 
@@ -120,10 +120,10 @@ export const TournamentBuilderView: React.FC<Props> = ({
         query: { enabled: !!activeId },
     });
 
-    const divisions = Array.isArray(divisionsRes?.data) ? divisionsRes.data : Array.isArray(divisionsRes) ? divisionsRes : [];
-    const events = Array.isArray(eventsRes?.data) ? eventsRes.data : Array.isArray(eventsRes) ? eventsRes : [];
-    const competitors = Array.isArray(competitorsRes?.data) ? competitorsRes.data : Array.isArray(competitorsRes) ? competitorsRes : [];
-    const matches = Array.isArray(matchesRes?.data) ? matchesRes.data : Array.isArray(matchesRes) ? matchesRes : [];
+    const divisions = Array.isArray(divisionsRes?.data) ? divisionsRes?.data : Array.isArray(divisionsRes) ? divisionsRes : [];
+    const events = Array.isArray(eventsRes?.data) ? eventsRes?.data : Array.isArray(eventsRes) ? eventsRes : [];
+    const competitors = Array.isArray(competitorsRes?.data) ? competitorsRes?.data : Array.isArray(competitorsRes) ? competitorsRes : [];
+    const matches = Array.isArray(matchesRes?.data) ? matchesRes?.data : Array.isArray(matchesRes) ? matchesRes : [];
 
     const handlePresetChange = (key: keyof typeof PRESETS) => {
         setPresetKey(key);
@@ -274,25 +274,25 @@ export const TournamentBuilderView: React.FC<Props> = ({
                                     style={subTab === 'DIVISIONS' ? styles.primaryBtn : styles.secondaryBtn}
                                     onClick={() => setSubTab('DIVISIONS')}
                                 >
-                                    1. Divisions ({divisions.length})
+                                    1. Divisions ({divisions?.length})
                                 </button>
                                 <button
                                     style={subTab === 'EVENTS' ? styles.primaryBtn : styles.secondaryBtn}
                                     onClick={() => setSubTab('EVENTS')}
                                 >
-                                    2. Games & Events ({events.length})
+                                    2. Games & Events ({events?.length})
                                 </button>
                                 <button
                                     style={subTab === 'COMPETITORS' ? styles.primaryBtn : styles.secondaryBtn}
                                     onClick={() => setSubTab('COMPETITORS')}
                                 >
-                                    3. Teams / Players ({competitors.length})
+                                    3. Teams / Players ({competitors?.length})
                                 </button>
                                 <button
                                     style={subTab === 'SCHEDULE' ? styles.primaryBtn : styles.secondaryBtn}
                                     onClick={() => setSubTab('SCHEDULE')}
                                 >
-                                    4. Match Schedule & Standings ({matches.length})
+                                    4. Match Schedule & Standings ({matches?.length})
                                 </button>
                             </div>
 
