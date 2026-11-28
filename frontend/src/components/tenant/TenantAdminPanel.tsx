@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
-    useGetTenantTournaments,
+    useGetTournaments,
     useCreateTournament,
     useDeleteTournament,
 } from '@saas/api-client';
@@ -8,7 +8,7 @@ import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 import { TournamentBuilderView } from './TournamentBuilderView';
 
 export const TenantAdminTournamentsSection: React.FC = () => {
-    const { data: tenantTournaments, refetch: refetchTournaments } = useGetTenantTournaments();
+    const { data: tenantTournaments, refetch: refetchTournaments } = useGetTournaments();
     const createTournamentMutation = useCreateTournament();
     const deleteTournamentMutation = useDeleteTournament();
 
@@ -25,7 +25,9 @@ export const TenantAdminTournamentsSection: React.FC = () => {
     const [newFemaleLabel, setNewFemaleLabel] = useState('Women');
 
     const tournaments: any[] = Array.isArray(tenantTournaments?.data)
-        ? tenantTournaments?.data
+        ? tenantTournaments.data
+        : Array.isArray(tenantTournaments)
+        ? tenantTournaments
         : [];
 
     const filteredTournaments = useMemo(() => {
@@ -49,11 +51,11 @@ export const TenantAdminTournamentsSection: React.FC = () => {
         createTournamentMutation.mutate(
             {
                 data: {
-                    name: newName.trim(),
+                    title: newName.trim(),
                     isPublic: newIsPublic,
                     maleLabel: newMaleLabel,
                     femaleLabel: newFemaleLabel,
-                } as any,
+                },
             },
             {
                 onSuccess: (res: any) => {
@@ -154,8 +156,12 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                             />
                         </div>
                         <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px' }}>
-                            <button type="submit" style={styles.primaryBtn}>
-                                Save Tournament
+                            <button
+                                type="submit"
+                                style={styles.primaryBtn}
+                                disabled={createTournamentMutation.isPending}
+                            >
+                                {createTournamentMutation.isPending ? 'Saving...' : 'Save Tournament'}
                             </button>
                             <button
                                 type="button"

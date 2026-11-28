@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import { useCreateCompetitor } from '@saas/api-client';
 import { formatGenderLabel } from '../../utils/categoryLabels';
 import { TournamentDTO } from './TournamentBuilderView';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
@@ -24,23 +24,33 @@ export const CompetitorManager: React.FC<Props> = ({
     const [eventId, setEventId] = useState('');
     const [divisionId, setDivisionId] = useState('');
 
+    const createCompetitorMutation = useCreateCompetitor();
     const isTournamentLevel = tournament.competitorScope === 'TOURNAMENT_LEVEL';
 
-    const handleAdd = async (e: React.FormEvent) => {
+    const handleAdd = (e: React.FormEvent) => {
         e.preventDefault();
         if (!name.trim()) return;
-        try {
-            await axios.post(`http://localhost:8080/api/tournaments/${tournament.id}/competitors`, {
-                name: name.trim(),
-                gender: gender || null,
-                eventId: isTournamentLevel ? null : eventId ? Number(eventId) : null,
-                divisionId: divisionId ? Number(divisionId) : null,
-            });
-            setName('');
-            onChanged();
-        } catch (err: any) {
-            alert(err.response?.data || err.message);
-        }
+
+        createCompetitorMutation.mutate(
+            {
+                tournamentId: tournament.id,
+                data: {
+                    name: name.trim(),
+                    gender: gender || undefined,
+                    eventId: isTournamentLevel ? undefined : eventId ? Number(eventId) : undefined,
+                    divisionId: divisionId ? Number(divisionId) : undefined,
+                },
+            },
+            {
+                onSuccess: () => {
+                    setName('');
+                    onChanged();
+                },
+                onError: (err: any) => {
+                    alert(err.response?.data || err.message);
+                },
+            }
+        );
     };
 
     return (
@@ -89,7 +99,7 @@ export const CompetitorManager: React.FC<Props> = ({
                 </div>
 
                 <div>
-                    <label style={styles.label}>Category ({tournament.maleLabel}/{tournament.femaleLabel})</label>
+                    <label style={styles.label}>Category ({tournament.maleLabel || 'Men'}/{tournament.femaleLabel || 'Women'})</label>
                     <select style={styles.input} value={gender} onChange={(e) => setGender(e.target.value)}>
                         <option value="">Not Specified</option>
                         <option value="MALE">{formatGenderLabel('MALE', tournament)}</option>
@@ -98,7 +108,13 @@ export const CompetitorManager: React.FC<Props> = ({
                 </div>
 
                 <div style={{ gridColumn: '1 / -1' }}>
-                    <button type="submit" style={styles.primaryBtn}>+ Add Participant / Team</button>
+                    <button
+                        type="submit"
+                        style={styles.primaryBtn}
+                        disabled={createCompetitorMutation.isPending}
+                    >
+                        {createCompetitorMutation.isPending ? 'Adding...' : '+ Add Participant / Team'}
+                    </button>
                 </div>
             </form>
 

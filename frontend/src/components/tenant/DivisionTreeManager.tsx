@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import { useCreateDivision } from '@saas/api-client';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
 interface Props {
@@ -11,16 +11,30 @@ interface Props {
 export const DivisionTreeManager: React.FC<Props> = ({ tournamentId, divisions, onChanged }) => {
     const [name, setName] = useState('');
     const [parentId, setParentId] = useState('');
+    const createDivisionMutation = useCreateDivision();
 
-    const handleAdd = async (e: React.FormEvent) => {
+    const handleAdd = (e: React.FormEvent) => {
         e.preventDefault();
         if (!name.trim()) return;
-        await axios.post(`http://localhost:8080/api/tournaments/${tournamentId}/divisions`, {
-            name: name.trim(),
-            parentId: parentId ? Number(parentId) : null,
-        });
-        setName('');
-        onChanged();
+
+        createDivisionMutation.mutate(
+            {
+                tournamentId,
+                data: {
+                    name: name.trim(),
+                    parentId: parentId ? Number(parentId) : undefined,
+                },
+            },
+            {
+                onSuccess: () => {
+                    setName('');
+                    onChanged();
+                },
+                onError: (err: any) => {
+                    alert(err.response?.data || err.message);
+                },
+            }
+        );
     };
 
     return (
@@ -51,7 +65,13 @@ export const DivisionTreeManager: React.FC<Props> = ({ tournamentId, divisions, 
                     </select>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                    <button type="submit" style={styles.primaryBtn}>+ Add Division</button>
+                    <button
+                        type="submit"
+                        style={styles.primaryBtn}
+                        disabled={createDivisionMutation.isPending}
+                    >
+                        {createDivisionMutation.isPending ? 'Adding...' : '+ Add Division'}
+                    </button>
                 </div>
             </form>
 

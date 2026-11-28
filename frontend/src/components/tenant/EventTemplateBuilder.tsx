@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import { useCreateEvent } from '@saas/api-client';
 import { formatGenderLabel, GenderCategory } from '../../utils/categoryLabels';
 import { TournamentDTO } from './TournamentBuilderView';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
@@ -32,6 +32,8 @@ export const EventTemplateBuilder: React.FC<Props> = ({ tournament, divisions, e
     const [divisionId, setDivisionId] = useState('');
     const [cloneToDirectChildren, setCloneToDirectChildren] = useState(false);
 
+    const createEventMutation = useCreateEvent();
+
     const handleTemplateSelect = (key: keyof typeof SPORT_TEMPLATES) => {
         setTemplateKey(key);
         const tpl = SPORT_TEMPLATES[key];
@@ -41,20 +43,33 @@ export const EventTemplateBuilder: React.FC<Props> = ({ tournament, divisions, e
         setSubstituteLimit(tpl.substituteLimit);
     };
 
-    const handleCreateEvent = async (e: React.FormEvent) => {
+    const handleCreateEvent = (e: React.FormEvent) => {
         e.preventDefault();
         if (!title.trim()) return;
-        await axios.post(`http://localhost:8080/api/tournaments/${tournament.id}/events`, {
-            title: title.trim(),
-            participationType,
-            genderCategory,
-            squadSize: participationType === 'SOLO' ? 1 : Number(squadSize),
-            substituteLimit: participationType === 'SOLO' ? 0 : Number(substituteLimit),
-            winPoints: 2,
-            divisionId: divisionId ? Number(divisionId) : null,
-            cloneToDirectChildren: Boolean(divisionId) && cloneToDirectChildren,
-        });
-        onChanged();
+
+        createEventMutation.mutate(
+            {
+                tournamentId: tournament.id,
+                data: {
+                    title: title.trim(),
+                    participationType: participationType as any,
+                    genderCategory: genderCategory as any,
+                    squadSize: participationType === 'SOLO' ? 1 : Number(squadSize),
+                    substituteLimit: participationType === 'SOLO' ? 0 : Number(substituteLimit),
+                    winPoints: 2,
+                    divisionId: divisionId ? Number(divisionId) : undefined,
+                    cloneToDirectChildren: Boolean(divisionId) && cloneToDirectChildren,
+                },
+            },
+            {
+                onSuccess: () => {
+                    onChanged();
+                },
+                onError: (err: any) => {
+                    alert(err.response?.data || err.message);
+                },
+            }
+        );
     };
 
     return (
@@ -94,7 +109,7 @@ export const EventTemplateBuilder: React.FC<Props> = ({ tournament, divisions, e
                     </select>
                 </div>
                 <div>
-                    <label style={styles.label}>Category ({tournament.maleLabel} / {tournament.femaleLabel})</label>
+                    <label style={styles.label}>Category ({tournament.maleLabel || 'Men'} / {tournament.femaleLabel || 'Women'})</label>
                     <select
                         style={styles.input}
                         value={genderCategory}
@@ -159,7 +174,13 @@ export const EventTemplateBuilder: React.FC<Props> = ({ tournament, divisions, e
                 )}
 
                 <div style={{ gridColumn: '1 / -1' }}>
-                    <button type="submit" style={styles.primaryBtn}>+ Add Game / Event</button>
+                    <button
+                        type="submit"
+                        style={styles.primaryBtn}
+                        disabled={createEventMutation.isPending}
+                    >
+                        {createEventMutation.isPending ? 'Adding...' : '+ Add Game / Event'}
+                    </button>
                 </div>
             </form>
 

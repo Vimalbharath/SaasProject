@@ -1,21 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import {
-    divisionsQuery,
-    eventsQuery,
-    competitorsQuery,
-    matchesQuery,
-    useTournamentsQuery,
-    useCreateTournamentMutation,
-    useTournamentDetailsQueries,
-    Tournament,
-} from '@saas/api-client'
+    useGetTournaments,
+    useCreateTournament,
+    useGetDivisions,
+    useGetEvents,
+    useGetCompetitors,
+    useGetMatches,
+} from '@saas/api-client';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 import { DivisionTreeManager } from './DivisionTreeManager';
 import { EventTemplateBuilder } from './EventTemplateBuilder';
 import { CompetitorManager } from './CompetitorManager';
 import { MatchScheduleManager } from './MatchScheduleManager';
 
-export type { TournamentDTO };
+export interface TournamentDTO {
+    id: number;
+    title?: string;
+    name?: string;
+    competitorScope?: 'TOURNAMENT_LEVEL' | 'EVENT_LEVEL';
+    standingsMode?: 'PER_EVENT' | 'TOURNAMENT_ROLLUP';
+    maleLabel?: string;
+    femaleLabel?: string;
+    isPublic?: boolean;
+    public?: boolean;
+}
+
+interface Props {
+    externalTournaments?: any[];
+    selectedTournamentId?: number | null;
+    onSelectTournament?: (id: number | null) => void;
+}
 
 const PRESETS = {
     IPL: {
@@ -48,11 +62,33 @@ const PRESETS = {
     },
 };
 
-export const TournamentBuilderView: React.FC = () => {
-    const { data: tournaments = [], isLoading: loadingTournaments } = useTournamentsQuery();
-    const createTournamentMutation = useCreateTournamentMutation();
+export const TournamentBuilderView: React.FC<Props> = ({
+    externalTournaments,
+    selectedTournamentId: propSelectedTournamentId,
+    onSelectTournament,
+}) => {
+    const { data: tournamentsResponse, isLoading: loadingTournaments, refetch: refetchTournaments } = useGetTournaments();
+    const fetchedTournaments: any[] = Array.isArray(tournamentsResponse?.data)
+        ? tournamentsResponse.data
+        : Array.isArray(tournamentsResponse)
+        ? tournamentsResponse
+        : [];
 
-    const [activeTournamentId, setActiveTournamentId] = useState<number | null>(null);
+    const tournaments = externalTournaments ?? fetchedTournaments;
+
+    const createTournamentMutation = useCreateTournament();
+
+    const [internalActiveId, setInternalActiveId] = useState<number | null>(null);
+    const activeTournamentId = propSelectedTournamentId !== undefined ? propSelectedTournamentId : internalActiveId;
+
+    const setActiveTournamentId = (id: number | null) => {
+        if (onSelectTournament) {
+            onSelectTournament(id);
+        } else {
+            setInternalActiveId(id);
+        }
+    };
+
     const [subTab, setSubTab] = useState<'DIVISIONS' | 'EVENTS' | 'COMPETITORS' | 'SCHEDULE'>('EVENTS');
 
     // Create Tournament Form State
@@ -69,12 +105,25 @@ export const TournamentBuilderView: React.FC = () => {
         }
     }, [tournaments, activeTournamentId]);
 
+    const activeId = activeTournamentId || 0;
 
+    const { data: divisionsRes, refetch: refetchDivisions } = useGetDivisions(activeId, {
+        query: { enabled: !!activeId },
+    });
+    const { data: eventsRes, refetch: refetchEvents } = useGetEvents(activeId, {
+        query: { enabled: !!activeId },
+    });
+    const { data: competitorsRes, refetch: refetchCompetitors } = useGetCompetitors(activeId, {
+        query: { enabled: !!activeId },
+    });
+    const { data: matchesRes, refetch: refetchMatches } = useGetMatches(activeId, {
+        query: { enabled: !!activeId },
+    });
 
-    const divisions = divisionsQuery.data ?? [];
-    const events = eventsQuery.data ?? [];
-    const competitors = competitorsQuery.data ?? [];
-    const matches = matchesQuery.data ?? [];
+    const divisions = Array.isArray(divisionsRes?.data) ? divisionsRes.data : Array.isArray(divisionsRes) ? divisionsRes : [];
+    const events = Array.isArray(eventsRes?.data) ? eventsRes.data : Array.isArray(eventsRes) ? eventsRes : [];
+    const competitors = Array.isArray(competitorsRes?.data) ? competitorsRes.data : Array.isArray(competitorsRes) ? competitorsRes : [];
+    const matches = Array.isArray(matchesRes?.data) ? matchesRes.data : Array.isArray(matchesRes) ? matchesRes : [];
 
     const handlePresetChange = (key: keyof typeof PRESETS) => {
         setPresetKey(key);
@@ -90,15 +139,20 @@ export const TournamentBuilderView: React.FC = () => {
         if (!name.trim()) return;
         createTournamentMutation.mutate(
             {
-                name: name.trim(),
-                competitorScope,
-                standingsMode,
-                maleLabel,
-                femaleLabel,
+                data: {
+                    title: name.trim(),
+                    competitorScope,
+                    standingsMode,
+                    maleLabel,
+                    femaleLabel,
+                    isPublic: true,
+                },
             },
             {
-                onSuccess: (created) => {
+                onSuccess: (res: any) => {
+                    const created = res?.data ?? res;
                     setName('');
+                    refetchTournaments();
                     if (created?.id) setActiveTournamentId(created.id);
                 },
             }
@@ -199,7 +253,7 @@ export const TournamentBuilderView: React.FC = () => {
                                 style={t.id === activeTournamentId ? styles.primaryBtn : styles.secondaryBtn}
                                 onClick={() => setActiveTournamentId(t.id)}
                             >
-                                {t.name} ({t.maleLabel}/{t.femaleLabel})
+                                {t.name || t.title} ({t.maleLabel || 'Men'}/{t.femaleLabel || 'Women'})
                             </button>
                         ))}
                     </div>
@@ -243,7 +297,11 @@ export const TournamentBuilderView: React.FC = () => {
                             </div>
 
                             {subTab === 'DIVISIONS' && (
-                                <DivisionTreeManager tournamentId={activeTournament.id} divisions={divisions} />
+                                <DivisionTreeManager
+                                    tournamentId={activeTournament.id}
+                                    divisions={divisions}
+                                    onChanged={refetchDivisions}
+                                />
                             )}
 
                             {subTab === 'EVENTS' && (
@@ -251,6 +309,7 @@ export const TournamentBuilderView: React.FC = () => {
                                     tournament={activeTournament}
                                     divisions={divisions}
                                     events={events}
+                                    onChanged={refetchEvents}
                                 />
                             )}
 
@@ -260,6 +319,7 @@ export const TournamentBuilderView: React.FC = () => {
                                     divisions={divisions}
                                     events={events}
                                     competitors={competitors}
+                                    onChanged={refetchCompetitors}
                                 />
                             )}
 
@@ -269,6 +329,7 @@ export const TournamentBuilderView: React.FC = () => {
                                     events={events}
                                     competitors={competitors}
                                     matches={matches}
+                                    onChanged={refetchMatches}
                                 />
                             )}
                         </div>

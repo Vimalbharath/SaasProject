@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import { useCreateMatch } from '@saas/api-client';
 import { TournamentDTO } from './TournamentBuilderView';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
@@ -25,31 +25,44 @@ export const MatchScheduleManager: React.FC<Props> = ({
     const [competitorAId, setCompetitorAId] = useState('');
     const [competitorBId, setCompetitorBId] = useState('');
 
+    const createMatchMutation = useCreateMatch();
+
     const availableCompetitors = eventId
         ? competitors.filter((c) => !c.event || c.event.id === Number(eventId))
         : competitors;
 
-    const handleSchedule = async (e: React.FormEvent) => {
+    const handleSchedule = (e: React.FormEvent) => {
         e.preventDefault();
         const compA = competitors.find((c) => c.id === Number(competitorAId));
         const compB = competitors.find((c) => c.id === Number(competitorBId));
         const computedTitle =
             title.trim() || (compA && compB ? `${compA.name} vs ${compB.name}` : 'Tournament Event');
 
-        await axios.post(`http://localhost:8080/api/tournaments/${tournament.id}/matches`, {
-            title: computedTitle,
-            scheduledAt: scheduledAt || null,
-            venue: venue.trim() || null,
-            isPublic: true,
-            eventId: eventId ? Number(eventId) : null,
-            competitorAId: competitorAId ? Number(competitorAId) : null,
-            competitorBId: competitorBId ? Number(competitorBId) : null,
-        });
-
-        setTitle('');
-        setCompetitorAId('');
-        setCompetitorBId('');
-        onChanged();
+        createMatchMutation.mutate(
+            {
+                tournamentId: tournament.id,
+                data: {
+                    title: computedTitle,
+                    scheduledAt: scheduledAt || undefined,
+                    venue: venue.trim() || undefined,
+                    isPublic: true,
+                    eventId: eventId ? Number(eventId) : undefined,
+                    competitorAId: competitorAId ? Number(competitorAId) : undefined,
+                    competitorBId: competitorBId ? Number(competitorBId) : undefined,
+                },
+            },
+            {
+                onSuccess: () => {
+                    setTitle('');
+                    setCompetitorAId('');
+                    setCompetitorBId('');
+                    onChanged();
+                },
+                onError: (err: any) => {
+                    alert(err.response?.data || err.message);
+                },
+            }
+        );
     };
 
     return (
@@ -110,7 +123,13 @@ export const MatchScheduleManager: React.FC<Props> = ({
                     />
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
-                    <button type="submit" style={styles.primaryBtn}>+ Add to Schedule</button>
+                    <button
+                        type="submit"
+                        style={styles.primaryBtn}
+                        disabled={createMatchMutation.isPending}
+                    >
+                        {createMatchMutation.isPending ? 'Scheduling...' : '+ Add to Schedule'}
+                    </button>
                 </div>
             </form>
 
