@@ -1,295 +1,276 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-    useGetOrganizers,
-    useAddOrganizer,
-    useDeleteOrganizer,
-    useGetTenantGames,
-    useCreateGame,
-    useDeleteGame,
     useGetTenantTournaments,
     useCreateTournament,
     useDeleteTournament,
 } from '@saas/api-client';
-import { useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
+import { TournamentBuilderView } from './TournamentBuilderView';
 
-interface ScheduledMatch {
-    id: string;
-    matchTitle: string;
-    dateTime: string;
-    venue: string;
-}
-
-export const TenantAdminPanel: React.FC = () => {
-    const { tenantId, selectedTenant } = useAuth();
-    const { data: organizers, refetch: refetchOrganizers } = useGetOrganizers();
-    const addOrgMutation = useAddOrganizer();
-    const deleteOrgMutation = useDeleteOrganizer();
-
-    const { data: tenantGames, refetch: refetchTenantGames } = useGetTenantGames();
-    const createGameMutation = useCreateGame();
-    const deleteGameMutation = useDeleteGame();
-
-    const { data: tenantTournaments, refetch: refetchTenantTournaments } = useGetTenantTournaments();
+export const TenantAdminTournamentsSection: React.FC = () => {
+    const { data: tenantTournaments, refetch: refetchTournaments } = useGetTenantTournaments();
     const createTournamentMutation = useCreateTournament();
     const deleteTournamentMutation = useDeleteTournament();
 
-    // Match Schedule state (keyed by tenantId)
-    const [schedulesByTenant, setSchedulesByTenant] = useState<Record<string, ScheduledMatch[]>>({});
-    const [matchTitle, setMatchTitle] = useState('');
-    const [dateTime, setDateTime] = useState('');
-    const [venue, setVenue] = useState('');
+    const [searchText, setSearchText] = useState('');
+    const [appliedSearch, setAppliedSearch] = useState('');
+    const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(null);
+    const [showBuilder, setShowBuilder] = useState(false);
 
-    // Player Registration Link state
-    const [playerInviteLink, setPlayerInviteLink] = useState('');
-    const [copied, setCopied] = useState(false);
+    // Quick Add Tournament modal/form state from top button
+    const [showQuickAdd, setShowQuickAdd] = useState(false);
+    const [newName, setNewName] = useState('');
+    const [newIsPublic, setNewIsPublic] = useState(true);
+    const [newMaleLabel, setNewMaleLabel] = useState('Men');
+    const [newFemaleLabel, setNewFemaleLabel] = useState('Women');
 
-    const currentSchedules = schedulesByTenant[tenantId] || [];
+    const tournaments: any[] = Array.isArray(tenantTournaments?.data)
+        ? tenantTournaments?.data
+        : [];
 
-    const handleAddSchedule = (e: React.FormEvent) => {
+    const filteredTournaments = useMemo(() => {
+        const q = appliedSearch.trim().toLowerCase();
+        if (!q) return tournaments;
+        return tournaments.filter(
+            (t) =>
+                (t.name || t.title || '').toLowerCase().includes(q) ||
+                (t.competitorScope || '').toLowerCase().includes(q)
+        );
+    }, [tournaments, appliedSearch]);
+
+    const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!matchTitle.trim() || !dateTime || !venue.trim()) return;
-        const newEntry: ScheduledMatch = {
-            id: crypto.randomUUID(),
-            matchTitle: matchTitle.trim(),
-            dateTime,
-            venue: venue.trim(),
-        };
-        setSchedulesByTenant((prev) => ({
-            ...prev,
-            [tenantId]: [...(prev[tenantId] || []), newEntry],
-        }));
-        setMatchTitle('');
-        setDateTime('');
-        setVenue('');
+        setAppliedSearch(searchText);
     };
 
-    const handleGeneratePlayerLink = () => {
-        const slug = encodeURIComponent(selectedTenant?.name || 'club');
-        const link = `${window.location.origin}/register-player?tenantId=${tenantId}&club=${slug}`;
-        setPlayerInviteLink(link);
-        setCopied(false);
-    };
-
-    const handleCopyLink = async () => {
-        if (!playerInviteLink) return;
-        await navigator.clipboard.writeText(playerInviteLink);
-        setCopied(true);
+    const handleQuickCreate = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newName.trim()) return;
+        createTournamentMutation.mutate(
+            {
+                data: {
+                    name: newName.trim(),
+                    isPublic: newIsPublic,
+                    maleLabel: newMaleLabel,
+                    femaleLabel: newFemaleLabel,
+                } as any,
+            },
+            {
+                onSuccess: (res: any) => {
+                    const created = res?.data ?? res;
+                    setNewName('');
+                    setShowQuickAdd(false);
+                    refetchTournaments();
+                    if (created?.id) {
+                        setSelectedTournamentId(created.id);
+                        setShowBuilder(true);
+                    }
+                },
+            }
+        );
     };
 
     return (
-        <div style={styles.card}>
+        <div style={{ marginBottom: '28px' }}>
+            {/* Top Bar: Title + Search Input & Search Button + Add Tournament Button */}
             <div style={styles.sectionHeader}>
-                <h3 style={styles.sectionTitle}>Workspace Administration</h3>
-                <button
-                    style={styles.secondaryBtn}
-                    onClick={() => {
-                        refetchOrganizers();
-                        refetchTenantGames();
-                    }}
-                >
-                    Sync Workspace Data
-                </button>
-            </div>
+                <h4 style={{ margin: 0 }}>Tournaments</h4>
 
-            {/* Organizers */}
-            <div style={{ marginBottom: '28px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <h4 style={{ margin: 0 }}>Staff & Organizers</h4>
-                    <button
-                        style={styles.primaryBtn}
-                        onClick={() => {
-                            const u = prompt('New Organizer Username:');
-                            const p = prompt('New Organizer Password:');
-                            if (u && p) {
-                                addOrgMutation.mutate(
-                                    { data: { username: u, password: p } },
-                                    { onSuccess: () => refetchOrganizers() }
-                                );
-                            }
-                        }}
-                    >
-                        + Add Organizer
-                    </button>
-                </div>
-                {Array.isArray(organizers?.data) &&
-                    organizers?.data.map((org: any) => (
-                        <div key={org.id} style={styles.listRow}>
-                            <span>
-                                <strong>{org.username}</strong> ({org.role})
-                            </span>
-                            <button
-                                style={styles.dangerBtn}
-                                onClick={() =>
-                                    deleteOrgMutation.mutate({ id: org.id }, { onSuccess: () => refetchOrganizers() })
-                                }
-                            >
-                                Remove
-                            </button>
-                        </div>
-                    ))}
-            </div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '6px' }}>
+                        <input
+                            type="search"
+                            placeholder="Search tournaments..."
+                            value={searchText}
+                            onChange={(e) => {
+                                setSearchText(e.target.value);
+                                if (e.target.value === '') setAppliedSearch('');
+                            }}
+                            style={{ ...styles.input, width: '210px', padding: '8px 10px' }}
+                        />
+                        <button type="submit" style={styles.secondaryBtn}>
+                            Search
+                        </button>
+                    </form>
 
-            {/* Games / Matches */}
-            <div style={{ marginBottom: '28px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <h4 style={{ margin: 0 }}>Games & Scoreboards</h4>
                     <button
+                        type="button"
                         style={styles.primaryBtn}
-                        onClick={() => {
-                            const title = prompt('Game / Match Title (e.g., Team A vs Team B):');
-                            if (title) {
-                                createGameMutation.mutate(
-                                    { data: { title, public: true, scoreDetails: '0 - 0' } },
-                                    { onSuccess: () => refetchTenantGames() }
-                                );
-                            }
-                        }}
-                    >
-                        + Add Game
-                    </button>
-                </div>
-                {Array.isArray(tenantGames?.data) &&
-                    tenantGames?.data.map((g: any) => (
-                        <div key={g.id} style={styles.listRow}>
-                            <span>
-                                <strong>{g.title}</strong> • Score: {g.scoreDetails} (
-                                {Boolean(g.isPublic ?? g.public) ? 'Public' : 'Private'})
-                            </span>
-                            <button
-                                style={styles.dangerBtn}
-                                onClick={() =>
-                                    deleteGameMutation.mutate({ id: g.id }, { onSuccess: () => refetchTenantGames() })
-                                }
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    ))}
-            </div>
-
-            {/* Games / Matches */}
-            <div style={{ marginBottom: '28px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <h4 style={{ margin: 0 }}>Tournaments</h4>
-                    <button
-                        style={styles.primaryBtn}
-                        onClick={() => {
-                            const title = prompt('Game / Match Title (e.g., Team A vs Team B):');
-                            if (title) {
-                                createTournamentMutation.mutate(
-                                    { data: { title, public: true } },
-                                    { onSuccess: () => refetchTenantTournaments() }
-                                );
-                            }
-                        }}
+                        onClick={() => setShowQuickAdd((prev) => !prev)}
                     >
                         + Add Tournament
                     </button>
                 </div>
-                {Array.isArray(tenantTournaments?.data) &&
-                    tenantTournaments?.data.map((g: any) => (
-                        <div key={g.id} style={styles.listRow}>
-                            <span>
-                                <strong>{g.title}</strong> • Score: { } (
-                                {Boolean(g.isPublic ?? g.public) ? 'Public' : 'Private'})
-                            </span>
-                            <button
-                                style={styles.dangerBtn}
-                                onClick={() =>
-                                    deleteTournamentMutation.mutate({ id: g.id }, { onSuccess: () => refetchTenantTournaments() })
-                                }
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    ))}
             </div>
 
-            {/* Match Schedule */}
-            <div style={{ marginBottom: '28px' }}>
-                <h4 style={{ margin: '0 0 12px 0' }}>Match Schedule</h4>
-                <form onSubmit={handleAddSchedule} style={styles.formGrid}>
-                    <div>
-                        <label style={styles.label}>Match Title</label>
-                        <input
-                            style={styles.input}
-                            placeholder="e.g., Lions vs Tigers"
-                            value={matchTitle}
-                            onChange={(e) => setMatchTitle(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label style={styles.label}>Date & Time</label>
-                        <input
-                            type="datetime-local"
-                            style={styles.input}
-                            value={dateTime}
-                            onChange={(e) => setDateTime(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label style={styles.label}>Venue</label>
-                        <input
-                            style={styles.input}
-                            placeholder="e.g., Ground 1"
-                            value={venue}
-                            onChange={(e) => setVenue(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                        <button type="submit" style={styles.primaryBtn}>
-                            + Add Schedule
-                        </button>
+            {/* Collapsible Top Add Tournament Form */}
+            {showQuickAdd && (
+                <form
+                    onSubmit={handleQuickCreate}
+                    style={{
+                        ...styles.card,
+                        backgroundColor: '#f8fafc',
+                        marginBottom: '18px',
+                    }}
+                >
+                    <div style={styles.formGrid}>
+                        <div>
+                            <label style={styles.label}>Tournament Name</label>
+                            <input
+                                style={styles.input}
+                                placeholder="e.g., IPL 2027, SBHS Sports Meet"
+                                value={newName}
+                                onChange={(e) => setNewName(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label style={styles.label}>Visibility</label>
+                            <select
+                                style={styles.input}
+                                value={newIsPublic ? 'PUBLIC' : 'PRIVATE'}
+                                onChange={(e) => setNewIsPublic(e.target.value === 'PUBLIC')}
+                            >
+                                <option value="PUBLIC">Public</option>
+                                <option value="PRIVATE">Private</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style={styles.label}>Male Label</label>
+                            <input
+                                style={styles.input}
+                                value={newMaleLabel}
+                                onChange={(e) => setNewMaleLabel(e.target.value)}
+                                placeholder="Men or Boys"
+                            />
+                        </div>
+                        <div>
+                            <label style={styles.label}>Female Label</label>
+                            <input
+                                style={styles.input}
+                                value={newFemaleLabel}
+                                onChange={(e) => setNewFemaleLabel(e.target.value)}
+                                placeholder="Women or Girls"
+                            />
+                        </div>
+                        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px' }}>
+                            <button type="submit" style={styles.primaryBtn}>
+                                Save Tournament
+                            </button>
+                            <button
+                                type="button"
+                                style={styles.secondaryBtn}
+                                onClick={() => setShowQuickAdd(false)}
+                            >
+                                Cancel
+                            </button>
+                        </div>
                     </div>
                 </form>
+            )}
 
-                <div style={{ marginTop: '14px' }}>
-                    {currentSchedules.map((item) => (
-                        <div key={item.id} style={styles.listRow}>
-                            <span>
-                                <strong>{item.matchTitle}</strong> • {new Date(item.dateTime).toLocaleString()} • {item.venue}
-                            </span>
-                            <button
-                                style={styles.dangerBtn}
-                                onClick={() =>
-                                    setSchedulesByTenant((prev) => ({
-                                        ...prev,
-                                        [tenantId]: (prev[tenantId] || []).filter((s) => s.id !== item.id),
-                                    }))
-                                }
+            {/* Tournaments Grid with Corner Public / Private Badge */}
+            <div style={styles.grid}>
+                {filteredTournaments.length === 0 && (
+                    <p style={{ color: '#64748b' }}>
+                        {appliedSearch
+                            ? `No tournaments found for "${appliedSearch}".`
+                            : 'No tournaments yet. Click "+ Add Tournament" above.'}
+                    </p>
+                )}
+
+                {filteredTournaments.map((t: any) => {
+                    const isPub = Boolean(t.isPublic ?? t.public ?? true);
+                    const isSelected = selectedTournamentId === t.id;
+
+                    return (
+                        <div
+                            key={t.id}
+                            style={{
+                                ...styles.gridCard,
+                                position: 'relative',
+                                borderColor: isSelected ? '#2563eb' : '#e2e8f0',
+                            }}
+                            onClick={() => {
+                                setSelectedTournamentId(t.id);
+                                setShowBuilder(true);
+                            }}
+                        >
+                            {/* Top-Right Corner Public / Private Badge */}
+                            <span
+                                style={{
+                                    position: 'absolute',
+                                    top: '12px',
+                                    right: '12px',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    padding: '3px 8px',
+                                    borderRadius: '999px',
+                                    backgroundColor: isPub ? '#dcfce7' : '#f1f5f9',
+                                    color: isPub ? '#15803d' : '#475569',
+                                }}
                             >
-                                Remove
-                            </button>
+                                {isPub ? 'PUBLIC' : 'PRIVATE'}
+                            </span>
+
+                            <div style={{ paddingRight: '68px' }}>
+                                <span style={styles.tierBadge}>
+                                    {t.competitorScope || 'EVENT_LEVEL'}
+                                </span>
+                                <h4 style={{ ...styles.gridCardTitle, marginTop: '10px' }}>
+                                    {t.name || t.title}
+                                </h4>
+                                <p style={styles.sectionSub}>
+                                    Labels: {t.maleLabel || 'Men'} / {t.femaleLabel || 'Women'}
+                                </p>
+                            </div>
+
+                            <div
+                                style={{
+                                    marginTop: '14px',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <button
+                                    type="button"
+                                    style={styles.secondaryBtn}
+                                    onClick={() => {
+                                        setSelectedTournamentId(t.id);
+                                        setShowBuilder(true);
+                                    }}
+                                >
+                                    Manage Events & Divisions
+                                </button>
+                                <button
+                                    type="button"
+                                    style={styles.dangerBtn}
+                                    onClick={() =>
+                                        deleteTournamentMutation.mutate(
+                                            { id: t.id },
+                                            { onSuccess: () => refetchTournaments() }
+                                        )
+                                    }
+                                >
+                                    Delete
+                                </button>
+                            </div>
                         </div>
-                    ))}
-                </div>
+                    );
+                })}
             </div>
 
-            {/* Generate Register Players Link */}
-            <div>
-                <h4 style={{ margin: '0 0 10px 0' }}>Player Registration Link</h4>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <button style={styles.successBtn} onClick={handleGeneratePlayerLink}>
-                        Generate Register Players Link
-                    </button>
-                    {playerInviteLink && (
-                        <>
-                            <input
-                                readOnly
-                                value={playerInviteLink}
-                                style={{ ...styles.input, maxWidth: '460px', backgroundColor: '#f8fafc' }}
-                            />
-                            <button style={styles.secondaryBtn} onClick={handleCopyLink}>
-                                {copied ? 'Copied!' : 'Copy Link'}
-                            </button>
-                        </>
-                    )}
+            {showBuilder && (
+                <div style={{ marginTop: '24px' }}>
+                    <TournamentBuilderView
+                        externalTournaments={tournaments}
+                        selectedTournamentId={selectedTournamentId}
+                        onSelectTournament={setSelectedTournamentId}
+                    />
                 </div>
-            </div>
+            )}
         </div>
     );
 };

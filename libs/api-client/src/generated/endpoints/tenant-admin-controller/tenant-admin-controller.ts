@@ -186,7 +186,7 @@ export const useGetTenantTournaments = <TData = Awaited<ReturnType<typeof getTen
 
 
 
-export const createTournament = (
+export const createTournament1 = (
     tournament: Tournament, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tournament>> => {
     
@@ -198,18 +198,18 @@ export const createTournament = (
 
 
 
-export const getCreateTournamentMutationOptions = <TError = AxiosError<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTournament>>, TError,{data: Tournament}, TContext>, axios?: AxiosRequestConfig}
-): UseMutationOptions<Awaited<ReturnType<typeof createTournament>>, TError,{data: Tournament}, TContext> => {
+export const getCreateTournament1MutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTournament1>>, TError,{data: Tournament}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof createTournament1>>, TError,{data: Tournament}, TContext> => {
 const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
 
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTournament>>, {data: Tournament}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTournament1>>, {data: Tournament}> = (props) => {
           const {data} = props ?? {};
 
-          return  createTournament(data,axiosOptions)
+          return  createTournament1(data,axiosOptions)
         }
 
         
@@ -217,20 +217,20 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateTournamentMutationResult = NonNullable<Awaited<ReturnType<typeof createTournament>>>
-    export type CreateTournamentMutationBody = Tournament
-    export type CreateTournamentMutationError = AxiosError<unknown>
+    export type CreateTournament1MutationResult = NonNullable<Awaited<ReturnType<typeof createTournament1>>>
+    export type CreateTournament1MutationBody = Tournament
+    export type CreateTournament1MutationError = AxiosError<unknown>
 
-    export const useCreateTournament = <TError = AxiosError<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTournament>>, TError,{data: Tournament}, TContext>, axios?: AxiosRequestConfig}
+    export const useCreateTournament1 = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTournament1>>, TError,{data: Tournament}, TContext>, axios?: AxiosRequestConfig}
 ): UseMutationResult<
-        Awaited<ReturnType<typeof createTournament>>,
+        Awaited<ReturnType<typeof createTournament1>>,
         TError,
         {data: Tournament},
         TContext
       > => {
 
-      const mutationOptions = getCreateTournamentMutationOptions(options);
+      const mutationOptions = getCreateTournament1MutationOptions(options);
 
       return useMutation(mutationOptions);
     }

@@ -27,7 +27,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/public/**", "/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/super-admin/**").hasAuthority("ROLE_SUPER_ADMIN")
-                .requestMatchers("/api/tenant-admin/**").hasAuthority("ROLE_TENANT_ADMIN")
+                .requestMatchers("/api/tenant-admin/**", "/api/tournaments/**").hasAuthority("ROLE_TENANT_ADMIN")
                 .requestMatchers("/api/organizer/**").hasAnyAuthority("ROLE_TENANT_ADMIN", "ROLE_ORGANIZER")
                 .anyRequest().authenticated()
             )

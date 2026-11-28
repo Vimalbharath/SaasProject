@@ -5,9 +5,15 @@
  * Multi-tenant sports tournament management and scoreboard platform
  * OpenAPI spec version: 1.0
  */
+import type { TournamentCompetitorScope } from './tournamentCompetitorScope';
+import type { TournamentStandingsMode } from './tournamentStandingsMode';
 
 export interface Tournament {
+  competitorScope?: TournamentCompetitorScope;
+  femaleLabel?: string;
   id?: number;
+  maleLabel?: string;
   public?: boolean;
+  standingsMode?: TournamentStandingsMode;
   title?: string;
 }
