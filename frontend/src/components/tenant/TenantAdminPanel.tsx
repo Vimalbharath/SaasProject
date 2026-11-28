@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
     useGetTournaments,
     useCreateTournament,
     useDeleteTournament,
+    useGetDivisions,
 } from '@saas/api-client';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 import { TournamentBuilderView } from './TournamentBuilderView';
@@ -15,6 +16,7 @@ export const TenantAdminTournamentsSection: React.FC = () => {
     const [searchText, setSearchText] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(null);
+    const [selectedDivisionId, setSelectedDivisionId] = useState<number | null>(null);
     const [showBuilder, setShowBuilder] = useState(false);
 
     // Quick Add Tournament modal/form state from top button
@@ -29,6 +31,45 @@ export const TenantAdminTournamentsSection: React.FC = () => {
         : Array.isArray(tenantTournaments)
         ? (tenantTournaments as any[])
         : [];
+
+    // Sync URL parameters for tournament & division routing inside tenant workspace
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const tourId = params.get('tournamentId');
+        const divId = params.get('divisionId');
+
+        if (tourId) {
+            setSelectedTournamentId(Number(tourId));
+            setShowBuilder(true);
+        }
+        if (divId) {
+            setSelectedDivisionId(Number(divId));
+        }
+    }, []);
+
+    const updateUrlParams = (tourId: number | null, divId: number | null) => {
+        const params = new URLSearchParams(window.location.search);
+        if (tourId) params.set('tournamentId', String(tourId));
+        else params.delete('tournamentId');
+
+        if (divId) params.set('divisionId', String(divId));
+        else params.delete('divisionId');
+
+        const newUrl = `${window.location.pathname}?${params.toString()}`;
+        window.history.pushState({}, '', newUrl);
+    };
+
+    const handleSelectTournament = (id: number | null) => {
+        setSelectedTournamentId(id);
+        setSelectedDivisionId(null);
+        setShowBuilder(true);
+        updateUrlParams(id, null);
+    };
+
+    const handleSelectDivision = (divId: number | null) => {
+        setSelectedDivisionId(divId);
+        updateUrlParams(selectedTournamentId, divId);
+    };
 
     const filteredTournaments = useMemo(() => {
         const q = appliedSearch.trim().toLowerCase();
@@ -64,19 +105,25 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                     setShowQuickAdd(false);
                     refetchTournaments();
                     if (created?.id) {
-                        setSelectedTournamentId(created.id);
-                        setShowBuilder(true);
+                        handleSelectTournament(created.id);
                     }
                 },
             }
         );
     };
 
+    // Fetch divisions of selected tournament to display in grid view
+    const activeTournamentId = selectedTournamentId || 0;
+    const { data: divisionsRes } = useGetDivisions(activeTournamentId, {
+        query: { enabled: !!activeTournamentId },
+    });
+    const divisions: any[] = Array.isArray(divisionsRes?.data) ? (divisionsRes?.data as any[]) : Array.isArray(divisionsRes) ? (divisionsRes as any[]) : [];
+
     return (
         <div style={{ marginBottom: '28px' }}>
             {/* Top Bar: Title + Search Input & Search Button + Add Tournament Button */}
             <div style={styles.sectionHeader}>
-                <h4 style={{ margin: 0 }}>Tournaments</h4>
+                <h4 style={{ margin: 0 }}>Tournaments & Divisions Workspace</h4>
 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '6px' }}>
@@ -175,7 +222,7 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                 </form>
             )}
 
-            {/* Tournaments Grid with Corner Public / Private Badge */}
+            {/* Tournaments Grid */}
             <div style={styles.grid}>
                 {filteredTournaments.length === 0 && (
                     <p style={{ color: '#64748b' }}>
@@ -197,12 +244,8 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                                 position: 'relative',
                                 borderColor: isSelected ? '#2563eb' : '#e2e8f0',
                             }}
-                            onClick={() => {
-                                setSelectedTournamentId(t.id);
-                                setShowBuilder(true);
-                            }}
+                            onClick={() => handleSelectTournament(t.id)}
                         >
-                            {/* Top-Right Corner Public / Private Badge */}
                             <span
                                 style={{
                                     position: 'absolute',
@@ -243,12 +286,9 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                                 <button
                                     type="button"
                                     style={styles.secondaryBtn}
-                                    onClick={() => {
-                                        setSelectedTournamentId(t.id);
-                                        setShowBuilder(true);
-                                    }}
+                                    onClick={() => handleSelectTournament(t.id)}
                                 >
-                                    Manage Events & Divisions
+                                    Manage Structure →
                                 </button>
                                 <button
                                     type="button"
@@ -268,12 +308,37 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                 })}
             </div>
 
+            {/* Divisions Grid inside Selected Tournament */}
+            {selectedTournamentId && divisions.length > 0 && (
+                <div style={{ marginTop: '24px' }}>
+                    <h4 style={{ margin: '0 0 12px 0' }}>Divisions in Selected Tournament</h4>
+                    <div style={styles.grid}>
+                        {divisions.map((d: any) => (
+                            <div
+                                key={d.id}
+                                style={{
+                                    ...styles.gridCard,
+                                    borderColor: selectedDivisionId === d.id ? '#2563eb' : '#e2e8f0',
+                                }}
+                                onClick={() => handleSelectDivision(d.id)}
+                            >
+                                <span style={styles.tierBadge}>Division #{d.id}</span>
+                                <h4 style={{ ...styles.gridCardTitle, marginTop: '8px' }}>
+                                    {d.parent ? `${d.parent.name} → ${d.name}` : d.name}
+                                </h4>
+                                <p style={styles.gridCardDesc}>Select division for filtering →</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {showBuilder && (
                 <div style={{ marginTop: '24px' }}>
                     <TournamentBuilderView
                         externalTournaments={tournaments}
                         selectedTournamentId={selectedTournamentId}
-                        onSelectTournament={setSelectedTournamentId}
+                        onSelectTournament={handleSelectTournament}
                     />
                 </div>
             )}

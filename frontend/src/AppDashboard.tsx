@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { useGetPublicGames } from '@saas/api-client';
+import { useGetPublicGames, useGetPublicTournaments } from '@saas/api-client';
 import { AuthProvider, TenantItem, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { HomeView } from './components/home/HomeView';
@@ -12,6 +12,7 @@ const DashboardShell: React.FC = () => {
     const { activeView, normalizedRole } = useAuth();
     const [publicTenants, setPublicTenants] = useState<TenantItem[]>([]);
     const { data: publicGames, refetch: refetchPublicGames } = useGetPublicGames();
+    const { data: publicTournaments, refetch: refetchPublicTournaments } = useGetPublicTournaments();
 
     const fetchPublicTenants = useCallback(async () => {
         try {
@@ -36,11 +37,16 @@ const DashboardShell: React.FC = () => {
                     onRefreshTenants={fetchPublicTenants}
                     publicGames={publicGames?.data}
                     onRefreshGames={() => refetchPublicGames()}
+                    publicTournaments={publicTournaments?.data}
+                    onRefreshTournaments={() => refetchPublicTournaments()}
                 />
             )}
 
             {activeView === 'TENANT_PORTAL' && (
-                <TenantPortalView onPublicGamesRefresh={() => refetchPublicGames()} />
+                <TenantPortalView onPublicGamesRefresh={() => {
+                    refetchPublicGames();
+                    refetchPublicTournaments();
+                }} />
             )}
 
             {activeView === 'SUPER_ADMIN' && normalizedRole === 'SUPER_ADMIN' && (
