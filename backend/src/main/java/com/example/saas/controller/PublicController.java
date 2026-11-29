@@ -1,11 +1,14 @@
 package com.example.saas.controller;
 
 import com.example.saas.model.*;
+import com.example.saas.model.TournamentEnums.CompetitorScope;
+import com.example.saas.model.TournamentEnums.StandingsMode;
 import com.example.saas.repository.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import com.example.saas.dto.*;
 
 @RestController
 @RequestMapping("/api/public")
@@ -16,13 +19,18 @@ public class PublicController {
     private final TenantRepository tenantRepo;
     private final UserRepository userRepo;
     private final PasswordEncoder encoder;
+    private final TournamentRepository tournamentRepo;
 
-    public PublicController(GameRepository gameRepo, TenantRepository tenantRepo, UserRepository userRepo, PasswordEncoder encoder) {
+    public PublicController(GameRepository gameRepo, TenantRepository tenantRepo, UserRepository userRepo,TournamentRepository tournamentRepo, PasswordEncoder encoder) {
         this.gameRepo = gameRepo;
         this.tenantRepo = tenantRepo;
         this.userRepo = userRepo;
+        this.tournamentRepo=tournamentRepo;
         this.encoder = encoder;
     }
+    
+    @GetMapping("/health")
+    public String health() { return "I am Healthy"; }
 
     @GetMapping("/games")
     public List<Game> getPublicGames() { return gameRepo.findByIsPublicTrue(); }
@@ -55,4 +63,10 @@ public class PublicController {
     public List<Tenant> getApprovedTenants() {
         return tenantRepo.findByStatus(TenantStatus.APPROVED);
     }
+    
+    @GetMapping("/tournaments")
+    public List<PublicTournamentDTO> getPublicTournaments( ) {
+        return tournamentRepo.findPublicTournamentWithTenantName();
+    }
+    
 }

@@ -127,7 +127,7 @@ export const HomeView: React.FC<Props> = ({
 
                 <ScrollFeatureBanners />
                 <TenantDirectoryGrid tenants={publicTenants} onRefresh={onRefreshTenants} />
-                <PublicGamesGrid games={publicGames} onRefresh={onRefreshGames} />
+                {/* <PublicGamesGrid games={publicGames} onRefresh={onRefreshGames} /> */}
                 <PublicTournamentsGrid tournaments={publicTournaments} onRefresh={onRefreshTournaments} />
             </div>
         </div>

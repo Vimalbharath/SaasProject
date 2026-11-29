@@ -131,6 +131,7 @@ export const PublicTournamentsGrid: React.FC<Props> = ({ tournaments, onRefresh 
                             onClick={() => handleSelectTournament(tournament)}
                         >
                             <div style={styles.liveIndicator}>● PUBLIC TOURNAMENT</div>
+                            <h3 style={styles.gridCardTitle}>{tournament.tenantName}</h3>
                             <h3 style={styles.gridCardTitle}>{tournament.title || tournament.name}</h3>
                             <span style={styles.tierBadge}>{tournament.competitorScope || 'EVENT_LEVEL'}</span>
                             <p style={{ ...styles.sectionSub, marginTop: '8px' }}>
