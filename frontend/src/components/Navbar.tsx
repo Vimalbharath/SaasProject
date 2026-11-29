@@ -1,4 +1,5 @@
 import React from 'react';
+import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardStyles as styles } from '../styles/dashboardStyles';
 
@@ -32,12 +33,12 @@ export const Navbar: React.FC = () => {
                         </button>
                     )}
                     {!token ? (
-                        <button
-                            style={styles.primaryBtn}
-                            onClick={() => setShowRegisterModal(!showRegisterModal)}
-                        >
+
+                        <NavLink to="/create" style={styles.primaryBtn}>
                             + Register Organization
-                        </button>
+                        </NavLink>
+
+
                     ) : (
                         <button style={styles.dangerBtn} onClick={logout}>
                             Log Out ({normalizedRole})
