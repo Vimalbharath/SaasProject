@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import OrgAdminDashboard from './AppDashboard';
 import { RegOrgForm } from './components/pages/RegOrgForm';
+import { LoginForm } from './components/pages/LoginForm';
 //import App from './routerdemo/App'
 
 function Layout() {
@@ -21,6 +22,7 @@ export default function App() {
                 <Route element={<Layout />}>
                     <Route path="/" element={<OrgAdminDashboard />} />
                     <Route path="/create" element={<RegOrgForm />} />
+                    <Route path="/login" element={<LoginForm />} />
 
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>

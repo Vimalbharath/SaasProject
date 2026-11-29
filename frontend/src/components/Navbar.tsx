@@ -21,6 +21,9 @@ export const Navbar: React.FC = () => {
                 <span style={styles.brand} onClick={goHome}>
                     🏆 ArenaFlow SaaS
                 </span>
+                <NavLink to="/login" style={styles.primaryBtn}>
+                    Login
+                </NavLink>
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     {activeView !== 'HOME' && (
                         <button style={styles.secondaryBtn} onClick={goHome}>
@@ -37,6 +40,7 @@ export const Navbar: React.FC = () => {
                         <NavLink to="/create" style={styles.primaryBtn}>
                             + Register Organization
                         </NavLink>
+
 
 
                     ) : (
