@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useGetPublicGames, useGetPublicTournaments } from '@saas/api-client';
-import { TenantItem, useAuth } from './context/AuthContext';
+import { TenantItem } from './context/AuthContext';
 import { HomeView } from './components/home/HomeView';
-import { TenantPortalView } from './components/tenant/TenantPortalView';
-import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 import { dashboardStyles as styles } from './styles/dashboardStyles';
 
-const DashboardShell: React.FC = () => {
-    const { activeView, normalizedRole } = useAuth();
+export default function AppDashboard() {
     const [publicTenants, setPublicTenants] = useState<TenantItem[]>([]);
     const { data: publicGames, refetch: refetchPublicGames } = useGetPublicGames();
     const { data: publicTournaments, refetch: refetchPublicTournaments } = useGetPublicTournaments();
@@ -28,35 +25,14 @@ const DashboardShell: React.FC = () => {
 
     return (
         <div style={styles.page}>
-            {activeView === 'HOME' && (
-                <HomeView
-                    publicTenants={publicTenants}
-                    onRefreshTenants={fetchPublicTenants}
-                    publicGames={publicGames?.data}
-                    onRefreshGames={() => refetchPublicGames()}
-                    publicTournaments={publicTournaments?.data}
-                    onRefreshTournaments={() => refetchPublicTournaments()}
-                />
-            )}
-
-            {activeView === 'TENANT_PORTAL' && (
-                <TenantPortalView
-                    onPublicGamesRefresh={() => {
-                        refetchPublicGames();
-                        refetchPublicTournaments();
-                    }}
-                />
-            )}
-
-            {activeView === 'SUPER_ADMIN' && normalizedRole === 'SUPER_ADMIN' && (
-                <div style={styles.container}>
-                    <SuperAdminPanel onTenantsChanged={fetchPublicTenants} />
-                </div>
-            )}
+            <HomeView
+                publicTenants={publicTenants}
+                onRefreshTenants={fetchPublicTenants}
+                publicGames={publicGames?.data}
+                onRefreshGames={() => refetchPublicGames()}
+                publicTournaments={publicTournaments?.data}
+                onRefreshTournaments={() => refetchPublicTournaments()}
+            />
         </div>
     );
-};
-
-export default function AppDashboard() {
-    return <DashboardShell />;
 }

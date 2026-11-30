@@ -31,8 +31,8 @@ export const Navbar: React.FC = () => {
     };
 
     const handleLogout = () => {
+        navigate('/', { replace: true });
         logout();
-        navigate('/');
     };
 
     return (
