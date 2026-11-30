@@ -4,6 +4,8 @@ import { Navbar } from './components/Navbar';
 import OrgAdminDashboard from './AppDashboard';
 import { RegOrgForm } from './components/pages/RegOrgForm';
 import { LoginForm } from './components/pages/LoginForm';
+import { PublicTournamentDetailsPage } from './components/home/PublicTournamentDetailsPage';
+import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 //import App from './routerdemo/App'
 
 function Layout() {
@@ -25,6 +27,8 @@ export default function App() {
                     <Route path="/" element={<OrgAdminDashboard />} />
                     <Route path="/create" element={<RegOrgForm />} />
                     <Route path="/login" element={<LoginForm />} />
+                    <Route path="/super-admin" element={<SuperAdminPanel />} />
+                    <Route path="/tournaments/:tournamentId" element={<PublicTournamentDetailsPage />} />
 
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>

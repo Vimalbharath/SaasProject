@@ -7,27 +7,28 @@ export const Navbar: React.FC = () => {
     const {
         isAuthenticated,
         normalizedRole,
-        activeView,
         setActiveView,
-        goHome,
         logout,
     } = useAuth();
 
     const navigate = useNavigate();
 
     const handleBrandClick = () => {
-        goHome();
-        navigate('/homepage');
+        setActiveView('HOME');
+        navigate('/');
     };
 
-    const handleBackToDirectory = () => {
-        goHome();
-        navigate('/homepage');
+    const handleMyWorkspace = () => {
+        if (normalizedRole === 'SUPER_ADMIN') {
+            navigate('/super-admin');
+        } else {
+            navigate('/tenant-admin');
+        }
     };
 
     const handleLogout = () => {
         logout();
-        navigate('/homepage');
+        navigate('/');
     };
 
     return (
@@ -37,28 +38,10 @@ export const Navbar: React.FC = () => {
                     style={{ ...styles.brand, cursor: 'pointer' }}
                     onClick={handleBrandClick}
                 >
-                    🏆 ArenaFlow SaaS
+                    🏆 Tournament Recorder
                 </span>
 
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                    {activeView !== 'HOME' && (
-                        <button style={styles.secondaryBtn} onClick={handleBackToDirectory}>
-                            ← Back to Directory
-                        </button>
-                    )}
-
-                    {isAuthenticated && normalizedRole === 'SUPER_ADMIN' && (
-                        <button
-                            style={styles.secondaryBtn}
-                            onClick={() => {
-                                setActiveView('SUPER_ADMIN');
-                                navigate('/super-admin');
-                            }}
-                        >
-                            Super Admin Console
-                        </button>
-                    )}
-
                     {!isAuthenticated ? (
                         <>
                             <NavLink to="/login" style={styles.secondaryBtn}>
@@ -69,9 +52,20 @@ export const Navbar: React.FC = () => {
                             </NavLink>
                         </>
                     ) : (
-                        <button style={styles.dangerBtn} onClick={handleLogout}>
-                            Log Out ({normalizedRole})
-                        </button>
+                        <>
+                            <button
+                                style={styles.primaryBtn}
+                                onClick={handleMyWorkspace}
+                            >
+                                My Workspace
+                            </button>
+                            <button
+                                style={styles.dangerBtn}
+                                onClick={handleLogout}
+                            >
+                                Log Out ({normalizedRole})
+                            </button>
+                        </>
                     )}
                 </div>
             </div>

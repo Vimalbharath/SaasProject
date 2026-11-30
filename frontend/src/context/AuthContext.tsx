@@ -24,7 +24,6 @@ interface AuthContextValue {
     setTenantId: (id: string) => void;
     setSession: (token: string, role: string, tenantId?: number | null) => void;
     enterTenant: (tenant: TenantItem) => void;
-    goHome: () => void;
     logout: () => void;
 }
 
@@ -100,11 +99,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveView('TENANT_PORTAL');
     };
 
-    const goHome = () => {
-        setSelectedTenant(null);
-        setActiveView('HOME');
-    };
-
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('role');
@@ -138,7 +132,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setTenantId,
                 setSession,
                 enterTenant,
-                goHome,
                 logout,
             }}
         >

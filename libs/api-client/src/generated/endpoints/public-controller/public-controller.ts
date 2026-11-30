@@ -26,109 +26,108 @@ import type {
 } from 'axios'
 import type {
   Game,
+  PublicTournamentDTO,
   RegisterTenant200,
   Tenant,
-  TenantRegisterDTO,
-  Tournament
+  TenantRegisterDTO
 } from '../../models'
 
 
 
 export const registerTenant = (
-  tenantRegisterDTO: TenantRegisterDTO, options?: AxiosRequestConfig
-): Promise<AxiosResponse<RegisterTenant200>> => {
-
-  return axios.post(
-    `/api/public/register-tenant`,
-    tenantRegisterDTO, options
-  );
-}
-
-
-
-export const getRegisterTenantMutationOptions = <TError = AxiosError<unknown>,
-  TContext = unknown>(options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError, { data: TenantRegisterDTO }, TContext>, axios?: AxiosRequestConfig }
-  ): UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError, { data: TenantRegisterDTO }, TContext> => {
-  const { mutation: mutationOptions, axios: axiosOptions } = options ?? {};
-
-
-
-
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerTenant>>, { data: TenantRegisterDTO }> = (props) => {
-    const { data } = props ?? {};
-
-    return registerTenant(data, axiosOptions)
+    tenantRegisterDTO: TenantRegisterDTO, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<RegisterTenant200>> => {
+    
+    return axios.post(
+      `/api/public/register-tenant`,
+      tenantRegisterDTO,options
+    );
   }
 
 
 
+export const getRegisterTenantMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError,{data: TenantRegisterDTO}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError,{data: TenantRegisterDTO}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
 
-  return { mutationFn, ...mutationOptions }
-}
+      
 
-export type RegisterTenantMutationResult = NonNullable<Awaited<ReturnType<typeof registerTenant>>>
-export type RegisterTenantMutationBody = TenantRegisterDTO
-export type RegisterTenantMutationError = AxiosError<unknown>
 
-export const useRegisterTenant = <TError = AxiosError<unknown>,
-  TContext = unknown>(options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError, { data: TenantRegisterDTO }, TContext>, axios?: AxiosRequestConfig }
-  ): UseMutationResult<
-    Awaited<ReturnType<typeof registerTenant>>,
-    TError,
-    { data: TenantRegisterDTO },
-    TContext
-  > => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerTenant>>, {data: TenantRegisterDTO}> = (props) => {
+          const {data} = props ?? {};
 
-  const mutationOptions = getRegisterTenantMutationOptions(options);
+          return  registerTenant(data,axiosOptions)
+        }
 
-  return useMutation(mutationOptions);
-}
-export const getPublicTournaments = (
-  options?: AxiosRequestConfig
-): Promise<AxiosResponse<Tournament[]>> => {
+        
 
-  return axios.get(
-    `/api/public/tournaments`, options
-  );
-}
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterTenantMutationResult = NonNullable<Awaited<ReturnType<typeof registerTenant>>>
+    export type RegisterTenantMutationBody = TenantRegisterDTO
+    export type RegisterTenantMutationError = AxiosError<unknown>
+
+    export const useRegisterTenant = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTenant>>, TError,{data: TenantRegisterDTO}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof registerTenant>>,
+        TError,
+        {data: TenantRegisterDTO},
+        TContext
+      > => {
+
+      const mutationOptions = getRegisterTenantMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const getPublicTournaments = (
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<PublicTournamentDTO[]>> => {
+    
+    return axios.get(
+      `/api/public/tournaments`,options
+    );
+  }
 
 
 export const getGetPublicTournamentsQueryKey = () => {
-  return [`/api/public/tournaments`] as const;
-}
+    return [`/api/public/tournaments`] as const;
+    }
 
-
-export const getGetPublicTournamentsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicTournaments>>, TError = AxiosError<unknown>>(options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData>>, axios?: AxiosRequestConfig }
+    
+export const getGetPublicTournamentsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicTournaments>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData>>, axios?: AxiosRequestConfig}
 ) => {
 
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetPublicTournamentsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicTournamentsQueryKey();
 
+  
 
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicTournaments>>> = ({ signal }) => getPublicTournaments({ signal, ...axiosOptions });
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicTournaments>>> = ({ signal }) => getPublicTournaments({ signal, ...axiosOptions });
+      
 
+      
 
-
-
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetPublicTournamentsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicTournaments>>>
 export type GetPublicTournamentsQueryError = AxiosError<unknown>
 
 export const useGetPublicTournaments = <TData = Awaited<ReturnType<typeof getPublicTournaments>>, TError = AxiosError<unknown>>(
-  options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData>>, axios?: AxiosRequestConfig }
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTournaments>>, TError, TData>>, axios?: AxiosRequestConfig}
 
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
 
   const queryOptions = getGetPublicTournamentsQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
-  query.queryKey = queryOptions.queryKey;
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
@@ -136,51 +135,51 @@ export const useGetPublicTournaments = <TData = Awaited<ReturnType<typeof getPub
 
 
 export const getApprovedTenants = (
-  options?: AxiosRequestConfig
-): Promise<AxiosResponse<Tenant[]>> => {
-
-  return axios.get(
-    `/api/public/tenants`, options
-  );
-}
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<Tenant[]>> => {
+    
+    return axios.get(
+      `/api/public/tenants`,options
+    );
+  }
 
 
 export const getGetApprovedTenantsQueryKey = () => {
-  return [`/api/public/tenants`] as const;
-}
+    return [`/api/public/tenants`] as const;
+    }
 
-
-export const getGetApprovedTenantsQueryOptions = <TData = Awaited<ReturnType<typeof getApprovedTenants>>, TError = AxiosError<unknown>>(options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData>>, axios?: AxiosRequestConfig }
+    
+export const getGetApprovedTenantsQueryOptions = <TData = Awaited<ReturnType<typeof getApprovedTenants>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData>>, axios?: AxiosRequestConfig}
 ) => {
 
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetApprovedTenantsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetApprovedTenantsQueryKey();
 
+  
 
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApprovedTenants>>> = ({ signal }) => getApprovedTenants({ signal, ...axiosOptions });
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApprovedTenants>>> = ({ signal }) => getApprovedTenants({ signal, ...axiosOptions });
+      
 
+      
 
-
-
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetApprovedTenantsQueryResult = NonNullable<Awaited<ReturnType<typeof getApprovedTenants>>>
 export type GetApprovedTenantsQueryError = AxiosError<unknown>
 
 export const useGetApprovedTenants = <TData = Awaited<ReturnType<typeof getApprovedTenants>>, TError = AxiosError<unknown>>(
-  options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData>>, axios?: AxiosRequestConfig }
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApprovedTenants>>, TError, TData>>, axios?: AxiosRequestConfig}
 
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
 
   const queryOptions = getGetApprovedTenantsQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
-  query.queryKey = queryOptions.queryKey;
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
@@ -188,51 +187,51 @@ export const useGetApprovedTenants = <TData = Awaited<ReturnType<typeof getAppro
 
 
 export const health = (
-  options?: AxiosRequestConfig
-): Promise<AxiosResponse<string>> => {
-
-  return axios.get(
-    `/api/public/health`, options
-  );
-}
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<string>> => {
+    
+    return axios.get(
+      `/api/public/health`,options
+    );
+  }
 
 
 export const getHealthQueryKey = () => {
-  return [`/api/public/health`] as const;
-}
+    return [`/api/public/health`] as const;
+    }
 
-
-export const getHealthQueryOptions = <TData = Awaited<ReturnType<typeof health>>, TError = AxiosError<unknown>>(options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, axios?: AxiosRequestConfig }
+    
+export const getHealthQueryOptions = <TData = Awaited<ReturnType<typeof health>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, axios?: AxiosRequestConfig}
 ) => {
 
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getHealthQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getHealthQueryKey();
 
+  
 
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof health>>> = ({ signal }) => health({ signal, ...axiosOptions });
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof health>>> = ({ signal }) => health({ signal, ...axiosOptions });
+      
 
+      
 
-
-
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>
 export type HealthQueryError = AxiosError<unknown>
 
 export const useHealth = <TData = Awaited<ReturnType<typeof health>>, TError = AxiosError<unknown>>(
-  options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, axios?: AxiosRequestConfig }
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>, axios?: AxiosRequestConfig}
 
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
 
   const queryOptions = getHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
-  query.queryKey = queryOptions.queryKey;
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
@@ -240,51 +239,51 @@ export const useHealth = <TData = Awaited<ReturnType<typeof health>>, TError = A
 
 
 export const getPublicGames = (
-  options?: AxiosRequestConfig
-): Promise<AxiosResponse<Game[]>> => {
-
-  return axios.get(
-    `/api/public/games`, options
-  );
-}
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<Game[]>> => {
+    
+    return axios.get(
+      `/api/public/games`,options
+    );
+  }
 
 
 export const getGetPublicGamesQueryKey = () => {
-  return [`/api/public/games`] as const;
-}
+    return [`/api/public/games`] as const;
+    }
 
-
-export const getGetPublicGamesQueryOptions = <TData = Awaited<ReturnType<typeof getPublicGames>>, TError = AxiosError<unknown>>(options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData>>, axios?: AxiosRequestConfig }
+    
+export const getGetPublicGamesQueryOptions = <TData = Awaited<ReturnType<typeof getPublicGames>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData>>, axios?: AxiosRequestConfig}
 ) => {
 
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetPublicGamesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicGamesQueryKey();
 
+  
 
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicGames>>> = ({ signal }) => getPublicGames({ signal, ...axiosOptions });
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicGames>>> = ({ signal }) => getPublicGames({ signal, ...axiosOptions });
+      
 
+      
 
-
-
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetPublicGamesQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicGames>>>
 export type GetPublicGamesQueryError = AxiosError<unknown>
 
 export const useGetPublicGames = <TData = Awaited<ReturnType<typeof getPublicGames>>, TError = AxiosError<unknown>>(
-  options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData>>, axios?: AxiosRequestConfig }
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicGames>>, TError, TData>>, axios?: AxiosRequestConfig}
 
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
 
   const queryOptions = getGetPublicGamesQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
-  query.queryKey = queryOptions.queryKey;
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }

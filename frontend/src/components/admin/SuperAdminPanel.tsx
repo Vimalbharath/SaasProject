@@ -7,11 +7,9 @@ import {
 } from '@saas/api-client';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
-interface Props {
-    onTenantsChanged: () => void;
-}
 
-export const SuperAdminPanel: React.FC<Props> = ({ onTenantsChanged }) => {
+
+export const SuperAdminPanel: React.FC = () => {
     const { data: allTenants, refetch: refetchAllTenants } = useGetAllTenants();
     const { data: pendingTenants, refetch: refetchPendingTenants } = useGetPendingTenants();
     const approveTenantMutation = useApproveTenant();
@@ -20,7 +18,6 @@ export const SuperAdminPanel: React.FC<Props> = ({ onTenantsChanged }) => {
     const refreshAll = () => {
         refetchPendingTenants();
         refetchAllTenants();
-        onTenantsChanged();
     };
 
     return (

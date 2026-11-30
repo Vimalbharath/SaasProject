@@ -35,6 +35,7 @@ export * from './loginRequest';
 export * from './match';
 export * from './organizer';
 export * from './organizerCreateRequest';
+export * from './publicTournamentDTO';
 export * from './registerTenant200';
 export * from './tenant';
 export * from './tenantRegisterDTO';
