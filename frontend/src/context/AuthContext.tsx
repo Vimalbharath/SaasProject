@@ -16,14 +16,11 @@ interface AuthContextValue {
     normalizedRole: string;
     tenantId: string;
     isAuthenticated: boolean;
-    activeView: ActiveView;
     selectedTenant: TenantItem | null;
     showRegisterModal: boolean;
     setShowRegisterModal: React.Dispatch<React.SetStateAction<boolean>>;
-    setActiveView: (view: ActiveView) => void;
     setTenantId: (id: string) => void;
     setSession: (token: string, role: string, tenantId?: number | null) => void;
-    enterTenant: (tenant: TenantItem) => void;
     logout: () => void;
 }
 
@@ -42,7 +39,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [token, setToken] = useState<string>(() => readStorage('token'));
     const [role, setRole] = useState<string>(() => readStorage('role'));
     const [tenantId, setTenantId] = useState<string>(() => readStorage('activeTenantId'));
-    const [activeView, setActiveView] = useState<ActiveView>('HOME');
     const [selectedTenant, setSelectedTenant] = useState<TenantItem | null>(null);
     const [showRegisterModal, setShowRegisterModal] = useState(false);
 
@@ -93,11 +89,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const enterTenant = (tenant: TenantItem) => {
-        setSelectedTenant(tenant);
-        setTenantId(tenant.id.toString());
-        setActiveView('TENANT_PORTAL');
-    };
 
     const logout = () => {
         localStorage.removeItem('token');
@@ -110,7 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setRole('');
         setTenantId('');
         setSelectedTenant(null);
-        setActiveView('HOME');
+
     };
 
     const normalizedRole = role ? role.replace(/^ROLE_/i, '').toUpperCase() : '';
@@ -124,14 +115,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 normalizedRole,
                 tenantId,
                 isAuthenticated,
-                activeView,
                 selectedTenant,
                 showRegisterModal,
                 setShowRegisterModal,
-                setActiveView,
                 setTenantId,
                 setSession,
-                enterTenant,
                 logout,
             }}
         >

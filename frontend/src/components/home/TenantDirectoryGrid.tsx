@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TenantItem, useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
@@ -8,7 +9,8 @@ interface Props {
 }
 
 export const TenantDirectoryGrid: React.FC<Props> = ({ tenants, onRefresh }) => {
-    const { enterTenant } = useAuth();
+    const { isAuthenticated } = useAuth();
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
 
     const filteredTenants = useMemo(() => {
@@ -21,6 +23,19 @@ export const TenantDirectoryGrid: React.FC<Props> = ({ tenants, onRefresh }) => 
                 t.id.toString().includes(q)
         );
     }, [tenants, searchQuery]);
+
+    const handleTenantClick = (tenant: TenantItem) => {
+
+        const workspacePath = `/tenant/${tenant.id}`;
+
+        if (isAuthenticated) {
+            navigate(workspacePath);
+        } else {
+            navigate('/login', {
+                state: { from: { pathname: workspacePath }, tenant },
+            });
+        }
+    };
 
     return (
         <section style={{ marginBottom: '48px' }}>
@@ -48,7 +63,11 @@ export const TenantDirectoryGrid: React.FC<Props> = ({ tenants, onRefresh }) => 
                     </p>
                 )}
                 {filteredTenants.map((tenant) => (
-                    <div key={tenant.id} style={styles.gridCard} onClick={() => enterTenant(tenant)}>
+                    <div
+                        key={tenant.id}
+                        style={{ ...styles.gridCard, cursor: 'pointer' }}
+                        onClick={() => handleTenantClick(tenant)}
+                    >
                         <div style={styles.cardTop}>
                             <span style={styles.tierBadge}>{tenant.tier}</span>
                             <span style={styles.tenantIdTag}>ID #{tenant.id}</span>

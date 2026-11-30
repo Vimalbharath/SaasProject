@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useLogin } from '@saas/api-client';
 import { useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
@@ -8,6 +8,9 @@ export const LoginForm: React.FC = () => {
     const { isAuthenticated, normalizedRole, setSession, logout } = useAuth();
     const navigate = useNavigate();
     const loginMutation = useLogin();
+    const location = useLocation();
+    const state = location.state as { from?: { pathname: string }; tenant?: any } | null;
+    const targetAfterLogin = state?.from?.pathname;
 
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -30,6 +33,20 @@ export const LoginForm: React.FC = () => {
                     setSession(data.token, data.role, data.tenantId);
                     setUsername('');
                     setPassword('');
+                    const cleanRole = (data.role || '').replace(/^ROLE_/i, '').toUpperCase();
+                    const defaultTenantPath = data.tenantId ? `/tenant/${data.tenantId}` : '/tenant';
+
+                    if (targetAfterLogin) {
+                        navigate(targetAfterLogin, { replace: true });
+                    } else if (cleanRole === 'SUPER_ADMIN') {
+                        navigate('/super-admin', { replace: true });
+                    } else if (cleanRole === 'ORGANIZER') {
+                        navigate(data.tenantId ? `/organizer/${data.tenantId}` : '/organizer', { replace: true });
+                    } else if (cleanRole === 'TENANT_ADMIN') {
+                        navigate(defaultTenantPath, { replace: true });
+                    } else {
+                        navigate('/', { replace: true });
+                    }
                 },
                 onError: (err: any) =>
                     alert('Login failed: ' + (err.response?.data?.message || err.response?.data || err.message)),

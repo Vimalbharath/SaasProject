@@ -6,7 +6,7 @@ import { RegOrgForm } from './components/pages/RegOrgForm';
 import { LoginForm } from './components/pages/LoginForm';
 import { PublicTournamentDetailsPage } from './components/home/PublicTournamentDetailsPage';
 import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
-//import App from './routerdemo/App'
+import { TenantPortalView } from './components/tenant/TenantPortalView';
 
 function Layout() {
     return (
@@ -27,6 +27,8 @@ export default function App() {
                     <Route path="/" element={<OrgAdminDashboard />} />
                     <Route path="/create" element={<RegOrgForm />} />
                     <Route path="/login" element={<LoginForm />} />
+                    <Route path="/tenant/:tenantId" element={<TenantPortalView />} />
+                    <Route path="/organizer" element={<TenantPortalView />} />
                     <Route path="/super-admin" element={<SuperAdminPanel />} />
                     <Route path="/tournaments/:tournamentId" element={<PublicTournamentDetailsPage />} />
 

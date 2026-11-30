@@ -7,22 +7,26 @@ export const Navbar: React.FC = () => {
     const {
         isAuthenticated,
         normalizedRole,
-        setActiveView,
+        tenantId,
+        selectedTenant,
         logout,
     } = useAuth();
 
     const navigate = useNavigate();
 
     const handleBrandClick = () => {
-        setActiveView('HOME');
         navigate('/');
     };
 
     const handleMyWorkspace = () => {
+        const activeId = tenantId ?? selectedTenant?.id;
+
         if (normalizedRole === 'SUPER_ADMIN') {
             navigate('/super-admin');
+        } else if (normalizedRole === 'ORGANIZER') {
+            navigate(activeId ? `/organizer/${activeId}` : '/organizer');
         } else {
-            navigate('/tenant-admin');
+            navigate(activeId ? `/tenant/${activeId}` : '/tenant');
         }
     };
 
