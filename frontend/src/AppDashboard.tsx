@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useGetPublicGames, useGetPublicTournaments } from '@saas/api-client';
-import { AuthProvider, TenantItem, useAuth } from './context/AuthContext';
-import { Navbar } from './components/Navbar';
+import { TenantItem, useAuth } from './context/AuthContext';
 import { HomeView } from './components/home/HomeView';
 import { TenantPortalView } from './components/tenant/TenantPortalView';
 import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
@@ -29,8 +28,6 @@ const DashboardShell: React.FC = () => {
 
     return (
         <div style={styles.page}>
-            <Navbar />
-
             {activeView === 'HOME' && (
                 <HomeView
                     publicTenants={publicTenants}
@@ -43,10 +40,12 @@ const DashboardShell: React.FC = () => {
             )}
 
             {activeView === 'TENANT_PORTAL' && (
-                <TenantPortalView onPublicGamesRefresh={() => {
-                    refetchPublicGames();
-                    refetchPublicTournaments();
-                }} />
+                <TenantPortalView
+                    onPublicGamesRefresh={() => {
+                        refetchPublicGames();
+                        refetchPublicTournaments();
+                    }}
+                />
             )}
 
             {activeView === 'SUPER_ADMIN' && normalizedRole === 'SUPER_ADMIN' && (
@@ -59,9 +58,5 @@ const DashboardShell: React.FC = () => {
 };
 
 export default function AppDashboard() {
-    return (
-        <AuthProvider>
-            <DashboardShell />
-        </AuthProvider>
-    );
+    return <DashboardShell />;
 }

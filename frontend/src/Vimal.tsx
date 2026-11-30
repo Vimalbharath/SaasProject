@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
 import OrgAdminDashboard from './AppDashboard';
 import { RegOrgForm } from './components/pages/RegOrgForm';
 import { LoginForm } from './components/pages/LoginForm';
@@ -8,6 +9,7 @@ import { LoginForm } from './components/pages/LoginForm';
 function Layout() {
     return (
         <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'sans-serif' }}>
+            <Navbar />
             <main>
                 <Outlet />
             </main>

@@ -15,6 +15,7 @@ interface AuthContextValue {
     role: string;
     normalizedRole: string;
     tenantId: string;
+    isAuthenticated: boolean;
     activeView: ActiveView;
     selectedTenant: TenantItem | null;
     showRegisterModal: boolean;
@@ -29,10 +30,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const readStorage = (key: string): string => {
+    const val = localStorage.getItem(key);
+    if (!val || val === 'null' || val === 'undefined') {
+        localStorage.removeItem(key);
+        return '';
+    }
+    return val;
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [token, setToken] = useState(localStorage.getItem('token') || '');
-    const [role, setRole] = useState(localStorage.getItem('role') || '');
-    const [tenantId, setTenantId] = useState(localStorage.getItem('activeTenantId') || '');
+    const [token, setToken] = useState<string>(() => readStorage('token'));
+    const [role, setRole] = useState<string>(() => readStorage('role'));
+    const [tenantId, setTenantId] = useState<string>(() => readStorage('activeTenantId'));
     const [activeView, setActiveView] = useState<ActiveView>('HOME');
     const [selectedTenant, setSelectedTenant] = useState<TenantItem | null>(null);
     const [showRegisterModal, setShowRegisterModal] = useState(false);
@@ -51,19 +61,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.setItem('activeTenantId', tenantId);
         } else {
             delete axios.defaults.headers.common['X-Tenant-ID'];
+            localStorage.removeItem('activeTenantId');
         }
     }, [tenantId]);
 
     const setSession = (newToken: string, newRole: string, newTenantId?: number | null) => {
-        setToken(newToken);
-        setRole(newRole);
-        localStorage.setItem('token', newToken);
-        localStorage.setItem('role', newRole);
+        const cleanToken = newToken && newToken !== 'null' && newToken !== 'undefined' ? newToken : '';
+        const cleanRole = newRole && newRole !== 'null' && newRole !== 'undefined' ? newRole : '';
+
+        setToken(cleanToken);
+        setRole(cleanRole);
+
+        if (cleanToken) {
+            localStorage.setItem('token', cleanToken);
+        } else {
+            localStorage.removeItem('token');
+        }
+
+        if (cleanRole) {
+            localStorage.setItem('role', cleanRole);
+        } else {
+            localStorage.removeItem('role');
+        }
 
         if (newTenantId != null) {
             const idStr = newTenantId.toString();
             setTenantId(idStr);
             localStorage.setItem('activeTenantId', idStr);
+        } else {
+            setTenantId('');
+            localStorage.removeItem('activeTenantId');
         }
     };
 
@@ -79,7 +106,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const logout = () => {
-        localStorage.clear();
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('activeTenantId');
+        sessionStorage.removeItem('data');
+        delete axios.defaults.headers.common['Authorization'];
+        delete axios.defaults.headers.common['X-Tenant-ID'];
         setToken('');
         setRole('');
         setTenantId('');
@@ -87,7 +119,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveView('HOME');
     };
 
-    const normalizedRole = role ? role.replace('ROLE_', '').toUpperCase() : '';
+    const normalizedRole = role ? role.replace(/^ROLE_/i, '').toUpperCase() : '';
+    const isAuthenticated = Boolean(token);
 
     return (
         <AuthContext.Provider
@@ -96,6 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 role,
                 normalizedRole,
                 tenantId,
+                isAuthenticated,
                 activeView,
                 selectedTenant,
                 showRegisterModal,

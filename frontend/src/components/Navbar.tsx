@@ -1,50 +1,75 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardStyles as styles } from '../styles/dashboardStyles';
 
 export const Navbar: React.FC = () => {
     const {
-        token,
+        isAuthenticated,
         normalizedRole,
         activeView,
-        showRegisterModal,
-        setShowRegisterModal,
         setActiveView,
         goHome,
         logout,
     } = useAuth();
 
+    const navigate = useNavigate();
+
+    const handleBrandClick = () => {
+        goHome();
+        navigate('/homepage');
+    };
+
+    const handleBackToDirectory = () => {
+        goHome();
+        navigate('/homepage');
+    };
+
+    const handleLogout = () => {
+        logout();
+        navigate('/homepage');
+    };
+
     return (
         <nav style={styles.navbar}>
             <div style={styles.navInner}>
-                <span style={styles.brand} onClick={goHome}>
+                <span
+                    style={{ ...styles.brand, cursor: 'pointer' }}
+                    onClick={handleBrandClick}
+                >
                     🏆 ArenaFlow SaaS
                 </span>
-                <NavLink to="/login" style={styles.primaryBtn}>
-                    Login
-                </NavLink>
+
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     {activeView !== 'HOME' && (
-                        <button style={styles.secondaryBtn} onClick={goHome}>
+                        <button style={styles.secondaryBtn} onClick={handleBackToDirectory}>
                             ← Back to Directory
                         </button>
                     )}
-                    {normalizedRole === 'SUPER_ADMIN' && (
-                        <button style={styles.secondaryBtn} onClick={() => setActiveView('SUPER_ADMIN')}>
+
+                    {isAuthenticated && normalizedRole === 'SUPER_ADMIN' && (
+                        <button
+                            style={styles.secondaryBtn}
+                            onClick={() => {
+                                setActiveView('SUPER_ADMIN');
+                                navigate('/super-admin');
+                            }}
+                        >
                             Super Admin Console
                         </button>
                     )}
-                    {!token ? (
 
-                        <NavLink to="/create" style={styles.primaryBtn}>
-                            + Register Organization
-                        </NavLink>
-
-
-
+                    {!isAuthenticated ? (
+                        <>
+                            <NavLink to="/login" style={styles.secondaryBtn}>
+                                Login
+                            </NavLink>
+                            <NavLink to="/create" style={styles.primaryBtn}>
+                                + Register Organization
+                            </NavLink>
+                        </>
                     ) : (
-                        <button style={styles.dangerBtn} onClick={logout}>
+                        <button style={styles.dangerBtn} onClick={handleLogout}>
                             Log Out ({normalizedRole})
                         </button>
                     )}

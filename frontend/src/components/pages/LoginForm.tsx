@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLogin } from '@saas/api-client';
 import { useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
-
 export const LoginForm: React.FC = () => {
-    const {
-        token,
-        setSession
-    } = useAuth();
+    const { isAuthenticated, normalizedRole, setSession, logout } = useAuth();
+    const navigate = useNavigate();
+    const loginMutation = useLogin();
 
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const loginMutation = useLogin();
 
-
+    const handleCancel = () => {
+        navigate('/homepage');
+    };
 
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
@@ -22,58 +22,91 @@ export const LoginForm: React.FC = () => {
             { data: { username, password } },
             {
                 onSuccess: (res: any) => {
-                    const data = res.data || res;
-
-                    alert(`Login Success .`);
-
-
-
+                    const data = res?.data || res;
+                    if (!data?.token) {
+                        alert('Login failed: no token received');
+                        return;
+                    }
                     setSession(data.token, data.role, data.tenantId);
                     setUsername('');
                     setPassword('');
-
-
                 },
-                onError: (err: any) => alert('Login failed: ' + (err.response?.data || err.message)),
+                onError: (err: any) =>
+                    alert('Login failed: ' + (err.response?.data?.message || err.response?.data || err.message)),
             }
         );
     };
 
     return (
         <div style={styles.container}>
-
-
-            <div style={{ ...styles.card, maxWidth: '440px', margin: '40px auto' }}>
-                <h3 style={styles.sectionTitle}>Sign in </h3>
-                <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '20px' }}>
-                    Enter your Tenant Admin or Organizer credentials.
-                </p>
-                <form onSubmit={handleLogin}>
-                    <div style={{ marginBottom: '14px' }}>
-                        <label style={styles.label}>Username</label>
-                        <input
-                            style={styles.input}
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            required
-                        />
+            {!isAuthenticated ? (
+                <div style={{ ...styles.card, maxWidth: '440px', margin: '40px auto' }}>
+                    <h3 style={styles.sectionTitle}>Sign in</h3>
+                    <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '20px' }}>
+                        Enter your Tenant Admin or Organizer credentials.
+                    </p>
+                    <form onSubmit={handleLogin}>
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={styles.label}>Username</label>
+                            <input
+                                style={styles.input}
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={styles.label}>Password</label>
+                            <input
+                                type="password"
+                                style={styles.input}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button
+                                type="submit"
+                                disabled={loginMutation.isPending}
+                                style={{ ...styles.primaryBtn, flex: 1 }}
+                            >
+                                {loginMutation.isPending ? 'Signing in...' : 'Access Workspace'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                style={styles.secondaryBtn}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            ) : (
+                <div style={{ ...styles.card, maxWidth: '440px', margin: '40px auto' }}>
+                    <h3 style={styles.sectionTitle}>Already logged in</h3>
+                    <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '20px' }}>
+                        Signed in as <strong>{normalizedRole || 'User'}</strong>.
+                    </p>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/homepage')}
+                            style={styles.secondaryBtn}
+                        >
+                            Back to Home
+                        </button>
+                        <button
+                            type="button"
+                            onClick={logout}
+                            style={styles.secondaryBtn}
+                        >
+                            Logout
+                        </button>
                     </div>
-                    <div style={{ marginBottom: '20px' }}>
-                        <label style={styles.label}>Password</label>
-                        <input
-                            type="password"
-                            style={styles.input}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <button type="submit" style={{ ...styles.primaryBtn, width: '100%' }}>
-                        Access  Workspace
-                    </button>
-                </form>
-            </div>
-
+                </div>
+            )}
         </div>
     );
 };
