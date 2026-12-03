@@ -1,3 +1,7 @@
 /.metadata/
 node_modules/
 .aider*
+# Environment files
+.env
+.env.*
+!.env.example

@@ -32,3 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 /.metadata/
+
+# Environment files
+.env
+.env.*
+!.env.example
