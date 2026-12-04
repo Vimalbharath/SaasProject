@@ -71,8 +71,8 @@ export const TournamentBuilderView: React.FC<Props> = ({
     const fetchedTournaments: any[] = Array.isArray(tournamentsResponse?.data)
         ? (tournamentsResponse?.data as any[])
         : Array.isArray(tournamentsResponse)
-        ? (tournamentsResponse as any[])
-        : [];
+            ? (tournamentsResponse as any[])
+            : [];
 
     const tournaments = externalTournaments ?? fetchedTournaments;
 
@@ -163,100 +163,13 @@ export const TournamentBuilderView: React.FC<Props> = ({
 
     return (
         <div>
-            <div style={{ ...styles.card, backgroundColor: '#f8fafc' }}>
-                <h4 style={{ margin: '0 0 12px 0' }}>Create Tournament</h4>
-                <form onSubmit={handleCreateTournament} style={styles.formGrid}>
-                    <div>
-                        <label style={styles.label}>Tournament Name</label>
-                        <input
-                            style={styles.input}
-                            placeholder="e.g., IPL 2027, SBHS Annual Meet, HTC Sports"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label style={styles.label}>Starter Structure Preset</label>
-                        <select
-                            style={styles.input}
-                            value={presetKey}
-                            onChange={(e) => handlePresetChange(e.target.value as keyof typeof PRESETS)}
-                        >
-                            {Object.entries(PRESETS).map(([k, val]) => (
-                                <option key={k} value={k}>
-                                    {val.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div>
-                        <label style={styles.label}>Competitor Scope</label>
-                        <select
-                            style={styles.input}
-                            value={competitorScope}
-                            onChange={(e) => setCompetitorScope(e.target.value as any)}
-                        >
-                            <option value="TOURNAMENT_LEVEL">Tournament-Level (IPL Teams / School Houses)</option>
-                            <option value="EVENT_LEVEL">Event-Level (Per-Game Teams / Solo Players)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style={styles.label}>Standings & Points Mode</label>
-                        <select
-                            style={styles.input}
-                            value={standingsMode}
-                            onChange={(e) => setStandingsMode(e.target.value as any)}
-                        >
-                            <option value="PER_EVENT">Per-Event Standings</option>
-                            <option value="TOURNAMENT_ROLLUP">Tournament-Wide Roll-Up (Houses / Standards)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style={styles.label}>Male Category Label</label>
-                        <input
-                            style={styles.input}
-                            value={maleLabel}
-                            onChange={(e) => setMaleLabel(e.target.value)}
-                            placeholder="Men or Boys"
-                        />
-                    </div>
-                    <div>
-                        <label style={styles.label}>Female Category Label</label>
-                        <input
-                            style={styles.input}
-                            value={femaleLabel}
-                            onChange={(e) => setFemaleLabel(e.target.value)}
-                            placeholder="Women or Girls"
-                        />
-                    </div>
-                    <div style={{ gridColumn: '1 / -1' }}>
-                        <button
-                            type="submit"
-                            style={styles.primaryBtn}
-                            disabled={createTournamentMutation.isPending}
-                        >
-                            {createTournamentMutation.isPending ? 'Creating...' : '+ Create Tournament'}
-                        </button>
-                    </div>
-                </form>
-            </div>
+
 
             {loadingTournaments && <p style={styles.sectionSub}>Loading tournaments...</p>}
 
             {tournaments.length > 0 && (
                 <div style={{ marginBottom: '20px' }}>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                        {tournaments.map((t) => (
-                            <button
-                                key={t.id}
-                                style={t.id === activeTournamentId ? styles.primaryBtn : styles.secondaryBtn}
-                                onClick={() => setActiveTournamentId(t.id)}
-                            >
-                                {t.name || t.title} ({t.maleLabel || 'Men'}/{t.femaleLabel || 'Women'})
-                            </button>
-                        ))}
-                    </div>
+
 
                     {activeTournament && (
                         <div>

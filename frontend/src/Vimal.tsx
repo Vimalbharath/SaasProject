@@ -8,6 +8,8 @@ import { PublicTournamentDetailsPage } from './components/home/PublicTournamentD
 import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 import { TenantPortalView } from './components/tenant/TenantPortalView';
 import { BackendWakeBanner } from './components/BackendStatusUI';
+import { CreateTournamentPage } from './components/pages/CreateTournamentPage';
+import { CreateGamePage } from './components/pages/CreateGamePage';
 
 function Layout() {
     return (
@@ -30,6 +32,9 @@ export default function App() {
                     <Route path="/create" element={<RegOrgForm />} />
                     <Route path="/login" element={<LoginForm />} />
                     <Route path="/tenant/:tenantId" element={<TenantPortalView />} />
+                    <Route path="/tenant/:tenantId/tournaments/new" element={<CreateTournamentPage />} />
+                    <Route path="/tournaments/new" element={<CreateTournamentPage />} />
+                    <Route path="/tournaments/:tournamentId/games/new" element={<CreateGamePage />} />
                     <Route path="/organizer" element={<TenantPortalView />} />
                     <Route path="/super-admin" element={<SuperAdminPanel />} />
                     <Route path="/tournaments/:tournamentId" element={<PublicTournamentDetailsPage />} />

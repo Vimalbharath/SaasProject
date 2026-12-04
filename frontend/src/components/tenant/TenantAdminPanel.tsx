@@ -7,6 +7,7 @@ import {
 } from '@saas/api-client';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 import { TournamentBuilderView } from './TournamentBuilderView';
+import { useNavigate, useParams } from 'react-router-dom';
 
 export const TenantAdminTournamentsSection: React.FC = () => {
     const { data: tenantTournaments, refetch: refetchTournaments } = useGetTournaments();
@@ -26,11 +27,21 @@ export const TenantAdminTournamentsSection: React.FC = () => {
     const [newMaleLabel, setNewMaleLabel] = useState('Men');
     const [newFemaleLabel, setNewFemaleLabel] = useState('Women');
 
+    const navigate = useNavigate();
+    const { tenantId: routeTenantId } = useParams<{ tenantId: string }>();
+
+    const handleOpenCreateTournamentPage = () => {
+        const targetPath = routeTenantId
+            ? `/tenant/${routeTenantId}/tournaments/new`
+            : '/tournaments/new';
+        navigate(targetPath);
+    };
+
     const tournaments: any[] = Array.isArray(tenantTournaments?.data)
         ? (tenantTournaments?.data as any[])
         : Array.isArray(tenantTournaments)
-        ? (tenantTournaments as any[])
-        : [];
+            ? (tenantTournaments as any[])
+            : [];
 
     // Sync URL parameters for tournament & division routing inside tenant workspace
     useEffect(() => {
@@ -145,82 +156,14 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                     <button
                         type="button"
                         style={styles.primaryBtn}
-                        onClick={() => setShowQuickAdd((prev) => !prev)}
+                        onClick={handleOpenCreateTournamentPage}
                     >
                         + Add Tournament
                     </button>
                 </div>
             </div>
 
-            {/* Collapsible Top Add Tournament Form */}
-            {showQuickAdd && (
-                <form
-                    onSubmit={handleQuickCreate}
-                    style={{
-                        ...styles.card,
-                        backgroundColor: '#f8fafc',
-                        marginBottom: '18px',
-                    }}
-                >
-                    <div style={styles.formGrid}>
-                        <div>
-                            <label style={styles.label}>Tournament Name</label>
-                            <input
-                                style={styles.input}
-                                placeholder="e.g., IPL 2027, SBHS Sports Meet"
-                                value={newName}
-                                onChange={(e) => setNewName(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label style={styles.label}>Visibility</label>
-                            <select
-                                style={styles.input}
-                                value={newIsPublic ? 'PUBLIC' : 'PRIVATE'}
-                                onChange={(e) => setNewIsPublic(e.target.value === 'PUBLIC')}
-                            >
-                                <option value="PUBLIC">Public</option>
-                                <option value="PRIVATE">Private</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style={styles.label}>Male Label</label>
-                            <input
-                                style={styles.input}
-                                value={newMaleLabel}
-                                onChange={(e) => setNewMaleLabel(e.target.value)}
-                                placeholder="Men or Boys"
-                            />
-                        </div>
-                        <div>
-                            <label style={styles.label}>Female Label</label>
-                            <input
-                                style={styles.input}
-                                value={newFemaleLabel}
-                                onChange={(e) => setNewFemaleLabel(e.target.value)}
-                                placeholder="Women or Girls"
-                            />
-                        </div>
-                        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px' }}>
-                            <button
-                                type="submit"
-                                style={styles.primaryBtn}
-                                disabled={createTournamentMutation.isPending}
-                            >
-                                {createTournamentMutation.isPending ? 'Saving...' : 'Save Tournament'}
-                            </button>
-                            <button
-                                type="button"
-                                style={styles.secondaryBtn}
-                                onClick={() => setShowQuickAdd(false)}
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            )}
+
 
             {/* Tournaments Grid */}
             <div style={styles.grid}>
