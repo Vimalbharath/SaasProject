@@ -1,3 +1,23 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow-x: hidden;
+}
+
+@media (max-width: 640px) {
+    .saas-mobile-full {
+        width: 100% !important;
+        text-align: center;
+        justify-content: center;
+    }
+}
+
+
 @keyframes saas-shimmer {
     0% {
         background-position: -400px 0;

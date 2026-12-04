@@ -59,7 +59,7 @@ export const TenantDirectoryGrid: React.FC<Props> = ({
                         placeholder="Search clubs by name or tier..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        style={{ ...styles.input, width: '250px' }}
+                        style={{ ...styles.input, flex: '1 1 200px', maxWidth: '300px' }}
                     />
                     <button style={styles.secondaryBtn} onClick={onRefresh}>
                         Refresh
