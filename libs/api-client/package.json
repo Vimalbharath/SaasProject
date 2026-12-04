@@ -11,6 +11,7 @@
         "zod": "^3.22.0"
     },
     "devDependencies": {
+        "@types/node": "^26.6.11",
         "orval": "^6.24.0",
         "typescript": "^5.0.0"
     }

@@ -4,25 +4,27 @@ import { TenantItem, useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
 interface Props {
-    tenants: TenantItem[];
+    tenants?: TenantItem[];
     onRefresh: () => void;
 }
 
-export const TenantDirectoryGrid: React.FC<Props> = ({ tenants, onRefresh }) => {
+export const TenantDirectoryGrid: React.FC<Props> = ({ tenants = [], onRefresh }) => {
     const { isAuthenticated } = useAuth();
     const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
 
+    const safeTenants = Array.isArray(tenants) ? tenants : [];
+
     const filteredTenants = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return tenants;
-        return tenants.filter(
+        if (!q) return safeTenants;
+        return safeTenants.filter(
             (t) =>
-                t.name.toLowerCase().includes(q) ||
-                t.tier.toLowerCase().includes(q) ||
-                t.id.toString().includes(q)
+                t.name?.toLowerCase().includes(q) ||
+                t.tier?.toLowerCase().includes(q) ||
+                t.id?.toString().includes(q)
         );
-    }, [tenants, searchQuery]);
+    }, [safeTenants, searchQuery]);
 
     const handleTenantClick = (tenant: TenantItem) => {
 

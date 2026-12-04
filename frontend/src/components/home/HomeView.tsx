@@ -9,7 +9,7 @@ import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 import { NavLink, Link } from 'react-router-dom';
 
 interface Props {
-    publicTenants: TenantItem[];
+    publicTenants: any;
     onRefreshTenants: () => void;
     publicGames: any;
     onRefreshGames: () => void;
