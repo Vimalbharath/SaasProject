@@ -7,11 +7,13 @@ import { LoginForm } from './components/pages/LoginForm';
 import { PublicTournamentDetailsPage } from './components/home/PublicTournamentDetailsPage';
 import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 import { TenantPortalView } from './components/tenant/TenantPortalView';
+import { BackendWakeBanner } from './components/BackendStatusUI';
 
 function Layout() {
     return (
         <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'sans-serif' }}>
             <Navbar />
+            <BackendWakeBanner />
             <main>
                 <Outlet />
             </main>

@@ -10,20 +10,26 @@ import { NavLink, Link } from 'react-router-dom';
 
 interface Props {
     publicTenants: any;
+    isLoadingTenants?: boolean;
     onRefreshTenants: () => void;
     publicGames: any;
+    isLoadingGames?: boolean;
     onRefreshGames: () => void;
     publicTournaments: any;
+    isLoadingTournaments?: boolean;
     onRefreshTournaments: () => void;
 }
 
 export const HomeView: React.FC<Props> = ({
     publicTenants,
+    isLoadingTenants = false,
     onRefreshTenants,
     publicGames,
+    isLoadingGames = false,
     onRefreshGames,
     publicTournaments,
-    onRefreshTournaments
+    isLoadingTournaments = false,
+    onRefreshTournaments,
 }) => {
 
 
@@ -51,11 +57,18 @@ export const HomeView: React.FC<Props> = ({
             </section>
 
             <div style={styles.container}>
-
                 <ScrollFeatureBanners />
-                <TenantDirectoryGrid tenants={publicTenants} onRefresh={onRefreshTenants} />
+                <TenantDirectoryGrid
+                    tenants={publicTenants}
+                    isLoading={isLoadingTenants}
+                    onRefresh={onRefreshTenants}
+                />
                 {/* <PublicGamesGrid games={publicGames} onRefresh={onRefreshGames} /> */}
-                <PublicTournamentsGrid tournaments={publicTournaments} onRefresh={onRefreshTournaments} />
+                <PublicTournamentsGrid
+                    tournaments={publicTournaments}
+                    isLoading={isLoadingTournaments}
+                    onRefresh={onRefreshTournaments}
+                />
             </div>
         </div>
     );

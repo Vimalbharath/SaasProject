@@ -1,0 +1,22 @@
+@keyframes saas-shimmer {
+    0% {
+        background-position: -400px 0;
+    }
+
+    100% {
+        background-position: 400px 0;
+    }
+}
+
+@keyframes saas-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.saas-shimmer-line {
+    border-radius: 6px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 800px 100%;
+    animation: saas-shimmer 1.4s infinite linear;
+}

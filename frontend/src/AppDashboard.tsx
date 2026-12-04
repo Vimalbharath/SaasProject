@@ -6,32 +6,21 @@ import { HomeView } from './components/home/HomeView';
 import { dashboardStyles as styles } from './styles/dashboardStyles';
 
 export default function AppDashboard() {
-    // const [publicTenants, setPublicTenants] = useState<TenantItem[]>([]);
-    const { data: publicGames, refetch: refetchPublicGames } = useGetPublicGames();
-    const { data: publicTournaments, refetch: refetchPublicTournaments } = useGetPublicTournaments();
-    const { data: publicTenants, refetch: fetchPublicTenants } = useGetApprovedTenants();
-
-    // const fetchPublicTenants = useCallback(async () => {
-    //     try {
-    //         const res = await axios.get('http://localhost:8080/api/public/tenants');
-    //         setPublicTenants(res.data || []);
-    //     } catch (err) {
-    //         console.error('Failed to load public tenants', err);
-    //     }
-    // }, []);
-
-    // useEffect(() => {
-    //     fetchPublicTenants();
-    // }, [fetchPublicTenants]);
+    const { data: publicGames, isPending: isLoadingGames, refetch: refetchPublicGames } = useGetPublicGames();
+    const { data: publicTournaments, isPending: isLoadingTournaments, refetch: refetchPublicTournaments } = useGetPublicTournaments();
+    const { data: publicTenants, isPending: isLoadingTenants, refetch: fetchPublicTenants } = useGetApprovedTenants();
 
     return (
         <div style={styles.page}>
             <HomeView
-                publicTenants={publicTenants?.data}
-                onRefreshTenants={fetchPublicTenants}
-                publicGames={publicGames?.data}
+                publicTenants={publicTenants?.data ?? []}
+                isLoadingTenants={isLoadingTenants}
+                onRefreshTenants={() => fetchPublicTenants()}
+                publicGames={publicGames?.data ?? []}
+                isLoadingGames={isLoadingGames}
                 onRefreshGames={() => refetchPublicGames()}
-                publicTournaments={publicTournaments?.data}
+                publicTournaments={publicTournaments?.data ?? []}
+                isLoadingTournaments={isLoadingTournaments}
                 onRefreshTournaments={() => refetchPublicTournaments()}
             />
         </div>
