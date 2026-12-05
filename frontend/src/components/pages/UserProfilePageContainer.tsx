@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
@@ -27,7 +27,10 @@ export const UserProfilePageContainer: React.FC = () => {
     const [userRequests, setUserRequests] = useState<CreditRequest[]>([]);
     const [isSubmittingCreditAction, setIsSubmittingCreditAction] = useState(false);
 
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const authHeaders = useMemo(
+        () => (token ? { Authorization: `Bearer ${token}` } : undefined),
+        [token]
+    );
 
     const fetchProfile = useCallback(async () => {
         setIsLoading(true);

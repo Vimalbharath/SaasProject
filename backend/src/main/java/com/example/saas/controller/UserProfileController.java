@@ -40,7 +40,7 @@ public class UserProfileController {
     ) {
         this.userRepo = userRepo;
         this.tenantRepo = tenantRepo;
-        this.creditRequestRepo=creditRequestRepo;
+        this.creditRequestRepo = creditRequestRepo;
         this.encoder = encoder;
         this.jwtUtils = jwtUtils;
     }
@@ -106,10 +106,6 @@ public class UserProfileController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
- 
-
-
-
     private UserProfileDTO toProfileDTO(User user) {
         String cleanRole = user.getRole() != null
                 ? user.getRole().name().replaceFirst("^ROLE_", "")
@@ -174,11 +170,11 @@ public class UserProfileController {
         }
 
         CreditRequest saved = creditRequestRepo.save(new CreditRequest(user, amount));
-        return ResponseEntity.ok(toCreditRequestDTO(saved));
+        return ResponseEntity.ok(toCreditRequestDTO(saved, user));
     }
 
-    private CreditRequestDTO toCreditRequestDTO(CreditRequest cr) {
-        User u = cr.getUser();
+    private CreditRequestDTO toCreditRequestDTO(CreditRequest cr, User user) {
+        User u = user != null ? user : cr.getUser();
         return new CreditRequestDTO(
                 cr.getId(),
                 u.getId(),
@@ -191,15 +187,15 @@ public class UserProfileController {
                 cr.getRequestedAt()
         );
     }
-    
+
     @GetMapping("/credit-requests")
     public List<CreditRequestDTO> getMyCreditRequests(Authentication auth) {
         User user = getAuthenticatedUser(auth);
         return creditRequestRepo.findByUserIdOrderByRequestedAtDesc(user.getId()).stream()
-                .map(this::toCreditRequestDTO)
+                .map(cr -> toCreditRequestDTO(cr, user))
                 .toList();
     }
-    
+
     @PostMapping("/create-tenant")
     @Transactional
     public ResponseEntity<?> createTenantForLoggedInUser(
@@ -207,7 +203,6 @@ public class UserProfileController {
             @RequestBody CreateTenantRequest dto
     ) {
         final int ORG_CREATION_COST = 100;
-        
 
         if (auth == null || auth.getName() == null) {
             return ResponseEntity.status(401).body(Map.of("message", "You must be logged in to create an organization."));
@@ -219,8 +214,6 @@ public class UserProfileController {
 
         User user = userRepo.findByUsername(auth.getName())
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found."));
-        
-        
 
         if (user.getTenant() != null) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -237,23 +230,20 @@ public class UserProfileController {
 
         user.setCredits(currentCredits - ORG_CREATION_COST);
 
-        // 1. Deduct 100 credits
-
-
-        // 2. Create Tenant
+        // Create Tenant
         String tier = (dto.tier() != null && !dto.tier().isBlank()) ? dto.tier().trim() : "FREE";
         Tenant tenant = new Tenant(dto.organizationName().trim(), tier);
-        tenant.setStatus(TenantStatus.APPROVED); // Or TenantStatus.APPROVED for instant access
+        tenant.setStatus(TenantStatus.APPROVED);
         tenant = tenantRepo.save(tenant);
 
-        // 3. Link Tenant & upgrade role while keeping fullName, email & player history
+        // Link Tenant & upgrade role while keeping fullName, email & player history
         user.setTenant(tenant);
         if (user.getRole() == Role.ROLE_PLAYER) {
             user.setRole(Role.ROLE_TENANT_ADMIN);
         }
         user = userRepo.save(user);
 
-        // 4. Issue refreshed JWT with ROLE_TENANT_ADMIN and new tenantId
+        // Issue refreshed JWT with ROLE_TENANT_ADMIN and new tenantId
         String refreshedToken = jwtUtils.generateToken(
                 user.getUsername(),
                 user.getRole().name(),
@@ -269,6 +259,4 @@ public class UserProfileController {
                 "remainingCredits", user.getCredits()
         ));
     }
-
-    
 }
