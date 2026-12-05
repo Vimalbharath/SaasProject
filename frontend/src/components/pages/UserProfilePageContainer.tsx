@@ -1,10 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import { UserProfilePage, UserProfileData } from './UserProfilePage';
+import { CreditPacksGrid } from './CreditPacksGrid';
 import { SkeletonCardGrid } from '../BackendStatusUI';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
+
+interface CreditRequest {
+    id: number;
+    amount: number;
+    status: string;
+    requestedAt?: string;
+}
 
 export const UserProfilePageContainer: React.FC = () => {
     const { isAuthenticated, token, tenantId: authTenantId, normalizedRole } = useAuth();
@@ -15,9 +23,13 @@ export const UserProfilePageContainer: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    // Credit economy state
+    const [userRequests, setUserRequests] = useState<CreditRequest[]>([]);
+    const [isSubmittingCreditAction, setIsSubmittingCreditAction] = useState(false);
+
     const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
 
-    const fetchProfile = async () => {
+    const fetchProfile = useCallback(async () => {
         setIsLoading(true);
         setError(null);
         try {
@@ -33,13 +45,26 @@ export const UserProfilePageContainer: React.FC = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [authHeaders]);
+
+    const fetchCreditRequests = useCallback(async () => {
+        if (!token) return;
+        try {
+            const res = await axios.get('/api/me/credit-requests', {
+                headers: authHeaders,
+            });
+            setUserRequests(Array.isArray(res.data) ? res.data : []);
+        } catch {
+            setUserRequests([]);
+        }
+    }, [token, authHeaders]);
 
     useEffect(() => {
         if (isAuthenticated) {
             fetchProfile();
+            fetchCreditRequests();
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, fetchProfile, fetchCreditRequests]);
 
     if (!isAuthenticated) {
         return <Navigate to="/login" state={{ from: location }} replace />;
@@ -75,6 +100,40 @@ export const UserProfilePageContainer: React.FC = () => {
         });
     };
 
+    const handleClaimFreeCredits = async () => {
+        setIsSubmittingCreditAction(true);
+        try {
+            await axios.post('/api/me/credits/claim-free', {}, { headers: authHeaders });
+            await Promise.all([fetchProfile(), fetchCreditRequests()]);
+        } catch (err: any) {
+            alert(
+                'Failed to claim free credits: ' +
+                (err?.response?.data?.message || err?.message || 'Unknown error')
+            );
+        } finally {
+            setIsSubmittingCreditAction(false);
+        }
+    };
+
+    const handleRequestCreditPack = async (amount: 100 | 300 | 500) => {
+        setIsSubmittingCreditAction(true);
+        try {
+            await axios.post(
+                '/api/me/credit-requests',
+                { amount },
+                { headers: authHeaders }
+            );
+            await fetchCreditRequests();
+        } catch (err: any) {
+            alert(
+                'Failed to submit credit request: ' +
+                (err?.response?.data?.message || err?.message || 'Unknown error')
+            );
+        } finally {
+            setIsSubmittingCreditAction(false);
+        }
+    };
+
     if (isLoading) {
         return (
             <div style={{ ...styles.container, paddingTop: '28px' }}>
@@ -99,6 +158,8 @@ export const UserProfilePageContainer: React.FC = () => {
 
     const activeTenantId = profile.tenantId ?? authTenantId;
     const credits = typeof profile.credits === 'number' ? profile.credits : 0;
+    const pendingRequest = userRequests.find((r) => r.status === 'PENDING');
+    const freeCreditsClaimed = credits >= 100 || userRequests.some((r) => r.status === 'APPROVED' || r.status === 'CLAIMED');
 
     return (
         <div>
@@ -146,6 +207,17 @@ export const UserProfilePageContainer: React.FC = () => {
                         )}
                     </div>
                 </div>
+
+                {/* Credit Economy Management Section */}
+                <CreditPacksGrid
+                    currentCredits={credits}
+                    freeCreditsClaimed={freeCreditsClaimed}
+                    hasPendingRequest={Boolean(pendingRequest)}
+                    pendingAmount={pendingRequest?.amount}
+                    isSubmitting={isSubmittingCreditAction}
+                    onClaimFree={handleClaimFreeCredits}
+                    onRequestPack={handleRequestCreditPack}
+                />
             </div>
 
             <UserProfilePage

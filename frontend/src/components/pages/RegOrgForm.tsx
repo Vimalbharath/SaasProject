@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import {
     useCreateTenantForLoggedInUser,
     useGetMyProfile,
 } from '@saas/api-client';
 import { useAuth } from '../../context/AuthContext';
+import { CreditPacksGrid } from './CreditPacksGrid';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
 const ORG_CREATION_COST = 100;
@@ -32,21 +34,51 @@ const TIER_OPTIONS = [
 
 type TierKey = (typeof TIER_OPTIONS)[number]['key'];
 
+interface CreditRequest {
+    id: number;
+    amount: number;
+    status: string;
+    requestedAt?: string;
+}
+
 export const RegOrgForm: React.FC = () => {
-    const { isAuthenticated, setSession } = useAuth();
+    const { isAuthenticated, token, setSession } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
     const [regOrgName, setRegOrgName] = useState('');
     const [regTier, setRegTier] = useState<TierKey>('FREE');
+    const [userRequests, setUserRequests] = useState<CreditRequest[]>([]);
+    const [isSubmittingCreditAction, setIsSubmittingCreditAction] = useState(false);
+
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
 
     const {
         data: profileRes,
         isLoading: isLoadingProfile,
         error: profileError,
+        refetch: refetchProfile,
     } = useGetMyProfile({
         query: { enabled: isAuthenticated },
     });
+
+    const fetchCreditRequests = useCallback(async () => {
+        if (!token) return;
+        try {
+            const res = await axios.get('/api/me/credit-requests', {
+                headers: authHeaders,
+            });
+            setUserRequests(Array.isArray(res.data) ? res.data : []);
+        } catch {
+            setUserRequests([]);
+        }
+    }, [token, authHeaders]);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            fetchCreditRequests();
+        }
+    }, [isAuthenticated, fetchCreditRequests]);
 
     const createOrgMutation = useCreateTenantForLoggedInUser();
 
@@ -58,6 +90,43 @@ export const RegOrgForm: React.FC = () => {
     const availableCredits = typeof profile?.credits === 'number' ? profile.credits : 0;
     const hasEnoughCredits = availableCredits >= ORG_CREATION_COST;
     const existingTenantId = profile?.tenantId;
+
+    const pendingRequest = userRequests.find((r) => r.status === 'PENDING');
+    const freeCreditsClaimed = availableCredits >= 100 || userRequests.some((r) => r.status === 'APPROVED' || r.status === 'CLAIMED');
+
+    const handleClaimFreeCredits = async () => {
+        setIsSubmittingCreditAction(true);
+        try {
+            await axios.post('/api/me/credits/claim-free', {}, { headers: authHeaders });
+            await Promise.all([refetchProfile(), fetchCreditRequests()]);
+        } catch (err: any) {
+            alert(
+                'Failed to claim free credits: ' +
+                (err?.response?.data?.message || err?.message || 'Unknown error')
+            );
+        } finally {
+            setIsSubmittingCreditAction(false);
+        }
+    };
+
+    const handleRequestCreditPack = async (amount: 100 | 300 | 500) => {
+        setIsSubmittingCreditAction(true);
+        try {
+            await axios.post(
+                '/api/me/credit-requests',
+                { amount },
+                { headers: authHeaders }
+            );
+            await fetchCreditRequests();
+        } catch (err: any) {
+            alert(
+                'Failed to submit credit request: ' +
+                (err?.response?.data?.message || err?.message || 'Unknown error')
+            );
+        } finally {
+            setIsSubmittingCreditAction(false);
+        }
+    };
 
     const handleRegister = (e: React.FormEvent) => {
         e.preventDefault();
@@ -133,15 +202,6 @@ export const RegOrgForm: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    {!isLoadingProfile && !hasEnoughCredits && (
-                        <button
-                            type="button"
-                            style={styles.primaryBtn}
-                            onClick={() => navigate('/profile')}
-                        >
-                            + Get More Credits
-                        </button>
-                    )}
                     <NavLink to="/" style={{ ...styles.secondaryBtn, textDecoration: 'none' }}>
                         Close
                     </NavLink>
@@ -154,6 +214,18 @@ export const RegOrgForm: React.FC = () => {
                         Could not load your profile credits. Please refresh or sign in again.
                     </p>
                 </div>
+            )}
+
+            {!isLoadingProfile && !hasEnoughCredits && !existingTenantId && (
+                <CreditPacksGrid
+                    currentCredits={availableCredits}
+                    freeCreditsClaimed={freeCreditsClaimed}
+                    hasPendingRequest={Boolean(pendingRequest)}
+                    pendingAmount={pendingRequest?.amount}
+                    isSubmitting={isSubmittingCreditAction}
+                    onClaimFree={handleClaimFreeCredits}
+                    onRequestPack={handleRequestCreditPack}
+                />
             )}
 
             {!isLoadingProfile && existingTenantId ? (
