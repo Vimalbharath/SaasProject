@@ -16,4 +16,5 @@ export * from './generated/endpoints/tenant-admin-controller/tenant-admin-contro
 export * from './generated/endpoints/super-admin-controller/super-admin-controller';
 export * from './generated/endpoints/tournament-controller/tournament-controller';
 export * from './generated/endpoints/public-tournament-controller/public-tournament-controller'
+export * from './generated/endpoints/user-profile-controller/user-profile-controller';
 export * from './generated/models';

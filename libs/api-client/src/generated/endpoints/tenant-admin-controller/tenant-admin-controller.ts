@@ -18,7 +18,7 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -43,7 +43,7 @@ export const updateOrganizer = (
     organizerCreateRequest: OrganizerCreateRequest, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<UpdateOrganizer200>> => {
     
-    return axios.put(
+    return axios.default.put(
       `/api/tenant-admin/organizers/${id}`,
       organizerCreateRequest,options
     );
@@ -91,7 +91,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DeleteOrganizer200>> => {
     
-    return axios.delete(
+    return axios.default.delete(
       `/api/tenant-admin/organizers/${id}`,options
     );
   }
@@ -138,7 +138,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tournament[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tenant-admin/tournaments`,options
     );
   }
@@ -190,7 +190,7 @@ export const createTournament1 = (
     tournament: Tournament, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tournament>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tenant-admin/tournaments`,
       tournament,options
     );
@@ -238,7 +238,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<User[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tenant-admin/organizers`,options
     );
   }
@@ -290,7 +290,7 @@ export const addOrganizer = (
     organizerCreateRequest: OrganizerCreateRequest, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<AddOrganizer200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tenant-admin/organizers`,
       organizerCreateRequest,options
     );
@@ -338,7 +338,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Game[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tenant-admin/games`,options
     );
   }
@@ -390,7 +390,7 @@ export const createGame = (
     game: Game, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Game>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tenant-admin/games`,
       game,options
     );
@@ -438,7 +438,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DeleteTournament200>> => {
     
-    return axios.delete(
+    return axios.default.delete(
       `/api/tenant-admin/tournaments/${id}`,options
     );
   }
@@ -485,7 +485,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DeleteGame200>> => {
     
-    return axios.delete(
+    return axios.default.delete(
       `/api/tenant-admin/games/${id}`,options
     );
   }

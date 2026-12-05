@@ -18,7 +18,7 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -38,7 +38,7 @@ export const updateGameScore = (
     gameScoreUpdateDTO: GameScoreUpdateDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<UpdateGameScore200>> => {
     
-    return axios.put(
+    return axios.default.put(
       `/api/organizer/games/${id}/score`,
       gameScoreUpdateDTO,options
     );
@@ -86,7 +86,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<ToggleGameVisibility200>> => {
     
-    return axios.patch(
+    return axios.default.patch(
       `/api/organizer/games/${id}/visibility`,undefined,options
     );
   }
@@ -133,7 +133,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Game[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/organizer/games`,options
     );
   }

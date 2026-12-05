@@ -6,7 +6,11 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './addCreditsToUserParams';
 export * from './addOrganizer200';
+export * from './adminUserDTO';
+export * from './changePassword200';
+export * from './changePasswordRequest';
 export * from './competitor';
 export * from './createCompetitor200';
 export * from './createCompetitorDTO';
@@ -18,6 +22,8 @@ export * from './createEventDTOGenderCategory';
 export * from './createEventDTOParticipationType';
 export * from './createMatch200';
 export * from './createMatchDTO';
+export * from './createTenantForLoggedInUser200';
+export * from './createTenantRequest';
 export * from './createTournament200';
 export * from './createTournamentDTO';
 export * from './createTournamentDTOCompetitorScope';
@@ -29,6 +35,7 @@ export * from './deleteTournament200';
 export * from './divisionNode';
 export * from './game';
 export * from './gameScoreUpdateDTO';
+export * from './getMyProfile200';
 export * from './getStandings200';
 export * from './login200';
 export * from './loginRequest';
@@ -37,6 +44,7 @@ export * from './organizer';
 export * from './organizerCreateRequest';
 export * from './publicTournamentDTO';
 export * from './registerTenant200';
+export * from './registerUser200';
 export * from './tenant';
 export * from './tenantRegisterDTO';
 export * from './tenantStatus';
@@ -49,7 +57,10 @@ export * from './tournamentEventParticipationType';
 export * from './tournamentStandingsMode';
 export * from './updateGameScore200';
 export * from './updateMatchResult200';
+export * from './updateMyProfile200';
 export * from './updateOrganizer200';
+export * from './updateProfileRequest';
 export * from './updateResultDTO';
 export * from './user';
+export * from './userRegisterDTO';
 export * from './userRole';

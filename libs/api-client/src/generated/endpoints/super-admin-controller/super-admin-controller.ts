@@ -18,13 +18,15 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
   AxiosResponse
 } from 'axios'
 import type {
+  AddCreditsToUserParams,
+  AdminUserDTO,
   DeleteTenant200,
   Tenant
 } from '../../models'
@@ -35,7 +37,7 @@ export const approveTenant = (
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tenant>> => {
     
-    return axios.put(
+    return axios.default.put(
       `/api/super-admin/tenants/${id}/approve`,undefined,options
     );
   }
@@ -78,11 +80,113 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
 
       return useMutation(mutationOptions);
     }
-    export const getAllTenants = (
+    export const addCreditsToUser = (
+    id: number,
+    params?: AddCreditsToUserParams, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<AdminUserDTO>> => {
+    
+    return axios.default.post(
+      `/api/super-admin/users/${id}/add-credits`,undefined,{
+    ...options,
+        params: {...params, ...options?.params},}
+    );
+  }
+
+
+
+export const getAddCreditsToUserMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCreditsToUser>>, TError,{id: number;params?: AddCreditsToUserParams}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof addCreditsToUser>>, TError,{id: number;params?: AddCreditsToUserParams}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addCreditsToUser>>, {id: number;params?: AddCreditsToUserParams}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  addCreditsToUser(id,params,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddCreditsToUserMutationResult = NonNullable<Awaited<ReturnType<typeof addCreditsToUser>>>
+    
+    export type AddCreditsToUserMutationError = AxiosError<unknown>
+
+    export const useAddCreditsToUser = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCreditsToUser>>, TError,{id: number;params?: AddCreditsToUserParams}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof addCreditsToUser>>,
+        TError,
+        {id: number;params?: AddCreditsToUserParams},
+        TContext
+      > => {
+
+      const mutationOptions = getAddCreditsToUserMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const getAllUsers = (
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<AdminUserDTO[]>> => {
+    
+    return axios.default.get(
+      `/api/super-admin/users`,options
+    );
+  }
+
+
+export const getGetAllUsersQueryKey = () => {
+    return [`/api/super-admin/users`] as const;
+    }
+
+    
+export const getGetAllUsersQueryOptions = <TData = Awaited<ReturnType<typeof getAllUsers>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>>, axios?: AxiosRequestConfig}
+) => {
+
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAllUsersQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAllUsers>>> = ({ signal }) => getAllUsers({ signal, ...axiosOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAllUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getAllUsers>>>
+export type GetAllUsersQueryError = AxiosError<unknown>
+
+export const useGetAllUsers = <TData = Awaited<ReturnType<typeof getAllUsers>>, TError = AxiosError<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>>, axios?: AxiosRequestConfig}
+
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+
+  const queryOptions = getGetAllUsersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+export const getAllTenants = (
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tenant[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/super-admin/tenants`,options
     );
   }
@@ -134,7 +238,7 @@ export const getPendingTenants = (
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tenant[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/super-admin/pending-tenants`,options
     );
   }
@@ -186,7 +290,7 @@ export const deleteTenant = (
     id: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DeleteTenant200>> => {
     
-    return axios.delete(
+    return axios.default.delete(
       `/api/super-admin/tenants/${id}`,options
     );
   }

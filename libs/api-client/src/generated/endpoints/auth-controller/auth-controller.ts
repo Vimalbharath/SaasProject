@@ -13,7 +13,7 @@ import type {
   UseMutationOptions,
   UseMutationResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -30,7 +30,7 @@ export const login = (
     loginRequest: LoginRequest, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Login200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/auth/login`,
       loginRequest,options
     );

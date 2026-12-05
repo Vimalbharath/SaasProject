@@ -21,6 +21,8 @@ public class SaasApplication {
         return args -> {
             if (userRepo.findByUsername("superadmin").isEmpty()) {
                 User admin = new User("superadmin", encoder.encode("admin123"), Role.ROLE_SUPER_ADMIN, null);
+                admin.setFullName("Platform Super Admin");
+                admin.setEmail("admin@tournamentrecorder.local");
                 userRepo.save(admin);
                 System.out.println(">>> Default Super Admin created: superadmin / admin123");
             }

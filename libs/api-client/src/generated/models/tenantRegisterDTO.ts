@@ -7,6 +7,8 @@
  */
 
 export interface TenantRegisterDTO {
+  email?: string;
+  fullName?: string;
   organizationName?: string;
   password?: string;
   tier?: string;

@@ -9,7 +9,12 @@ import type { UserRole } from './userRole';
 import type { Tenant } from './tenant';
 
 export interface User {
+  avatarUrl?: string;
+  credits?: number;
+  email?: string;
+  fullName?: string;
   id?: number;
+  joinedAt?: string;
   role?: UserRole;
   tenant?: Tenant;
   username?: string;

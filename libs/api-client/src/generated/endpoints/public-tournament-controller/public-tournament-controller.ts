@@ -14,7 +14,7 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -34,7 +34,7 @@ export const getPublicTournament = (
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tournament>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments/${tournamentId}`,options
     );
   }
@@ -86,7 +86,7 @@ export const getPublicMatches = (
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Match[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments/${tournamentId}/matches`,options
     );
   }
@@ -138,7 +138,7 @@ export const getPublicEvents = (
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<TournamentEvent[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments/${tournamentId}/events`,options
     );
   }
@@ -190,7 +190,7 @@ export const getPublicDivisions = (
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DivisionNode[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments/${tournamentId}/divisions`,options
     );
   }
@@ -242,7 +242,7 @@ export const getPublicCompetitors = (
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Competitor[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments/${tournamentId}/competitors`,options
     );
   }

@@ -18,7 +18,7 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -53,7 +53,7 @@ export const updateMatchResult = (
     updateResultDTO: UpdateResultDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<UpdateMatchResult200>> => {
     
-    return axios.put(
+    return axios.default.put(
       `/api/tournaments/${tournamentId}/matches/${matchId}/result`,
       updateResultDTO,options
     );
@@ -101,7 +101,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tournament[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments`,options
     );
   }
@@ -153,7 +153,7 @@ export const createTournament = (
     createTournamentDTO: CreateTournamentDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<CreateTournament200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tournaments`,
       createTournamentDTO,options
     );
@@ -201,7 +201,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Match[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments/${tournamentId}/matches`,options
     );
   }
@@ -254,7 +254,7 @@ export const createMatch = (
     createMatchDTO: CreateMatchDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<CreateMatch200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tournaments/${tournamentId}/matches`,
       createMatchDTO,options
     );
@@ -302,7 +302,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<TournamentEvent[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments/${tournamentId}/events`,options
     );
   }
@@ -355,7 +355,7 @@ export const createEvent = (
     createEventDTO: CreateEventDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<CreateEvent200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tournaments/${tournamentId}/events`,
       createEventDTO,options
     );
@@ -403,7 +403,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<DivisionNode[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments/${tournamentId}/divisions`,options
     );
   }
@@ -456,7 +456,7 @@ export const createDivision = (
     createDivisionDTO: CreateDivisionDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<CreateDivision200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tournaments/${tournamentId}/divisions`,
       createDivisionDTO,options
     );
@@ -504,7 +504,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Competitor[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments/${tournamentId}/competitors`,options
     );
   }
@@ -557,7 +557,7 @@ export const createCompetitor = (
     createCompetitorDTO: CreateCompetitorDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<CreateCompetitor200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/tournaments/${tournamentId}/competitors`,
       createCompetitorDTO,options
     );
@@ -605,7 +605,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
     tournamentId: number, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<GetStandings200>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/tournaments/${tournamentId}/standings`,options
     );
   }

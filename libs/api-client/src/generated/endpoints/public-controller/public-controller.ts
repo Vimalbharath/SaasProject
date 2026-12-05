@@ -18,7 +18,7 @@ import type {
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query'
-import axios from 'axios'
+import * as axios from 'axios';
 import type {
   AxiosError,
   AxiosRequestConfig,
@@ -28,17 +28,67 @@ import type {
   Game,
   PublicTournamentDTO,
   RegisterTenant200,
+  RegisterUser200,
   Tenant,
-  TenantRegisterDTO
+  TenantRegisterDTO,
+  UserRegisterDTO
 } from '../../models'
 
 
 
-export const registerTenant = (
+export const registerUser = (
+    userRegisterDTO: UserRegisterDTO, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<RegisterUser200>> => {
+    
+    return axios.default.post(
+      `/api/public/register-user`,
+      userRegisterDTO,options
+    );
+  }
+
+
+
+export const getRegisterUserMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,{data: UserRegisterDTO}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,{data: UserRegisterDTO}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerUser>>, {data: UserRegisterDTO}> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerUser(data,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterUserMutationResult = NonNullable<Awaited<ReturnType<typeof registerUser>>>
+    export type RegisterUserMutationBody = UserRegisterDTO
+    export type RegisterUserMutationError = AxiosError<unknown>
+
+    export const useRegisterUser = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,{data: UserRegisterDTO}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof registerUser>>,
+        TError,
+        {data: UserRegisterDTO},
+        TContext
+      > => {
+
+      const mutationOptions = getRegisterUserMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const registerTenant = (
     tenantRegisterDTO: TenantRegisterDTO, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<RegisterTenant200>> => {
     
-    return axios.post(
+    return axios.default.post(
       `/api/public/register-tenant`,
       tenantRegisterDTO,options
     );
@@ -86,7 +136,7 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<PublicTournamentDTO[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tournaments`,options
     );
   }
@@ -138,7 +188,7 @@ export const getApprovedTenants = (
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Tenant[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/tenants`,options
     );
   }
@@ -190,7 +240,7 @@ export const health = (
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<string>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/health`,options
     );
   }
@@ -242,7 +292,7 @@ export const getPublicGames = (
      options?: AxiosRequestConfig
  ): Promise<AxiosResponse<Game[]>> => {
     
-    return axios.get(
+    return axios.default.get(
       `/api/public/games`,options
     );
   }

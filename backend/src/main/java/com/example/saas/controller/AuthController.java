@@ -31,7 +31,10 @@ public class AuthController {
             return ResponseEntity.status(401).body("Invalid username or password");
         }
 
-        if (user.getRole() != Role.ROLE_SUPER_ADMIN && user.getTenant().getStatus() != TenantStatus.APPROVED) {
+        // Safe null check for users without a tenant (e.g., ROLE_PLAYER or ROLE_SUPER_ADMIN)
+        if (user.getRole() != Role.ROLE_SUPER_ADMIN
+                && user.getTenant() != null
+                && user.getTenant().getStatus() != TenantStatus.APPROVED) {
             return ResponseEntity.status(403).body("Tenant account is pending Super Admin approval.");
         }
 
