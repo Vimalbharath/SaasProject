@@ -33,6 +33,7 @@ export const UserProfilePageContainer: React.FC = () => {
     );
 
     const fetchProfile = useCallback(async () => {
+        if (!token) return;
         setIsLoading(true);
         setError(null);
         try {
@@ -48,7 +49,7 @@ export const UserProfilePageContainer: React.FC = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [authHeaders]);
+    }, [token, authHeaders]);
 
     const fetchCreditRequests = useCallback(async () => {
         if (!token) return;
@@ -63,11 +64,11 @@ export const UserProfilePageContainer: React.FC = () => {
     }, [token, authHeaders]);
 
     useEffect(() => {
-        if (isAuthenticated) {
+        if (isAuthenticated && token) {
             fetchProfile();
             fetchCreditRequests();
         }
-    }, [isAuthenticated, fetchProfile, fetchCreditRequests]);
+    }, [isAuthenticated, token]); // Fixed dependency array to depend directly on isAuthenticated and token
 
     if (!isAuthenticated) {
         return <Navigate to="/login" state={{ from: location }} replace />;
