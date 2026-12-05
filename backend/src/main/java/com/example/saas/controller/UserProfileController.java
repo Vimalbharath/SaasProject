@@ -2,11 +2,12 @@ package com.example.saas.controller;
 
 import com.example.saas.dto.ChangePasswordRequest;
 import com.example.saas.dto.UpdateProfileRequest;
-import com.example.saas.dto.UserProfileDTO;
+import com.example.saas.dto.*;
 import com.example.saas.model.Role;
 import com.example.saas.model.Tenant;
 import com.example.saas.model.TenantStatus;
 import com.example.saas.model.User;
+import com.example.saas.model.CreditRequest;
 import com.example.saas.repository.*;
 import com.example.saas.security.*;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -26,16 +28,19 @@ public class UserProfileController {
     private final UserRepository userRepo;
     private final TenantRepository tenantRepo;
     private final PasswordEncoder encoder;
+    private final CreditRequestRepository creditRequestRepo;
     private final JwtUtils jwtUtils;
 
     public UserProfileController(
             UserRepository userRepo,
             TenantRepository tenantRepo,
+            CreditRequestRepository creditRequestRepo,
             PasswordEncoder encoder,
             JwtUtils jwtUtils
     ) {
         this.userRepo = userRepo;
         this.tenantRepo = tenantRepo;
+        this.creditRequestRepo=creditRequestRepo;
         this.encoder = encoder;
         this.jwtUtils = jwtUtils;
     }
@@ -101,6 +106,10 @@ public class UserProfileController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
+ 
+
+
+
     private UserProfileDTO toProfileDTO(User user) {
         String cleanRole = user.getRole() != null
                 ? user.getRole().name().replaceFirst("^ROLE_", "")
@@ -119,11 +128,76 @@ public class UserProfileController {
                 user.getAvatarUrl(),
                 user.getJoinedAt(),
                 cleanRole,
+                user.isFreeCreditsClaimed(),
                 user.getCredits(),
                 tenantId,
                 tenantName,
                 history
         );
+    }
+
+    @PostMapping("/credits/claim-free")
+    @Transactional
+    public ResponseEntity<?> claimFreeCredits(Authentication auth) {
+        User user = getAuthenticatedUser(auth);
+
+        if (user.isFreeCreditsClaimed()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "You have already claimed your one-time 100 free credits."
+            ));
+        }
+
+        int current = user.getCredits() != null ? user.getCredits() : 0;
+        user.setCredits(current + 100);
+        user.setFreeCreditsClaimed(true);
+        user = userRepo.save(user);
+
+        return ResponseEntity.ok(toProfileDTO(user));
+    }
+
+    @PostMapping("/credit-requests")
+    @Transactional
+    public ResponseEntity<?> requestCredits(Authentication auth, @RequestBody CreateCreditRequestBody req) {
+        User user = getAuthenticatedUser(auth);
+
+        Integer amount = req != null ? req.amount() : null;
+        if (amount == null || (amount != 100 && amount != 300 && amount != 500)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Please choose 100, 300, or 500 credits."
+            ));
+        }
+
+        if (creditRequestRepo.existsByUserIdAndStatus(user.getId(), CreditRequest.Status.PENDING)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "You already have a pending credit request awaiting Super Admin approval."
+            ));
+        }
+
+        CreditRequest saved = creditRequestRepo.save(new CreditRequest(user, amount));
+        return ResponseEntity.ok(toCreditRequestDTO(saved));
+    }
+
+    private CreditRequestDTO toCreditRequestDTO(CreditRequest cr) {
+        User u = cr.getUser();
+        return new CreditRequestDTO(
+                cr.getId(),
+                u.getId(),
+                u.getFullName(),
+                u.getUsername(),
+                u.getEmail(),
+                u.getCredits(),
+                cr.getAmount(),
+                cr.getStatus() != null ? cr.getStatus().name() : CreditRequest.Status.PENDING.name(),
+                cr.getRequestedAt()
+        );
+    }
+    
+    @GetMapping("/credit-requests")
+    public List<CreditRequestDTO> getMyCreditRequests(Authentication auth) {
+        User user = getAuthenticatedUser(auth);
+        return creditRequestRepo.findByUserIdOrderByRequestedAtDesc(user.getId()).stream()
+                .map(this::toCreditRequestDTO)
+                .toList();
     }
     
     @PostMapping("/create-tenant")
@@ -133,6 +207,7 @@ public class UserProfileController {
             @RequestBody CreateTenantRequest dto
     ) {
         final int ORG_CREATION_COST = 100;
+        
 
         if (auth == null || auth.getName() == null) {
             return ResponseEntity.status(401).body(Map.of("message", "You must be logged in to create an organization."));
@@ -144,6 +219,8 @@ public class UserProfileController {
 
         User user = userRepo.findByUsername(auth.getName())
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found."));
+        
+        
 
         if (user.getTenant() != null) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -151,19 +228,22 @@ public class UserProfileController {
             ));
         }
 
-        if (user.getCredits() < ORG_CREATION_COST) {
+        int currentCredits = user.getCredits() != null ? user.getCredits() : 0;
+        if (currentCredits < ORG_CREATION_COST) {
             return ResponseEntity.badRequest().body(Map.of(
-                    "message", "Insufficient credits. You need " + ORG_CREATION_COST + " credits, but have " + user.getCredits() + "."
+                    "message", "Insufficient credits. You need " + ORG_CREATION_COST + " credits, but have " + currentCredits + "."
             ));
         }
 
+        user.setCredits(currentCredits - ORG_CREATION_COST);
+
         // 1. Deduct 100 credits
-        user.setCredits(user.getCredits() - ORG_CREATION_COST);
+
 
         // 2. Create Tenant
         String tier = (dto.tier() != null && !dto.tier().isBlank()) ? dto.tier().trim() : "FREE";
         Tenant tenant = new Tenant(dto.organizationName().trim(), tier);
-        tenant.setStatus(TenantStatus.PENDING); // Or TenantStatus.APPROVED for instant access
+        tenant.setStatus(TenantStatus.APPROVED); // Or TenantStatus.APPROVED for instant access
         tenant = tenantRepo.save(tenant);
 
         // 3. Link Tenant & upgrade role while keeping fullName, email & player history
@@ -190,5 +270,5 @@ public class UserProfileController {
         ));
     }
 
-    public record CreateTenantRequest(String organizationName, String tier) {}
+    
 }

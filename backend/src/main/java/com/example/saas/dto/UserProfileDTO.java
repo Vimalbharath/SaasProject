@@ -11,6 +11,7 @@ public record UserProfileDTO(
         String avatarUrl,
         Instant joinedAt,
         String role,
+        boolean freeCreditsClaimed,
         Integer credits,
         Long tenantId,
         String tenantName,

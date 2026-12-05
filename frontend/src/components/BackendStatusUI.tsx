@@ -61,8 +61,8 @@ export const BackendWakeBanner: React.FC = () => {
 
     const statusMessage =
         elapsedSeconds < 12
-            ? 'Waking up the tournament server & database...'
-            : 'Almost ready — backend server & PostgreSQL compute are finishing startup (~90s)...';
+            ? 'Waking up the server & database...'
+            : 'Almost ready — backend server & database are sleeping, Relax for (~120s)...';
 
     return (
         <div

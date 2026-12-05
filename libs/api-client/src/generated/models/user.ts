@@ -12,6 +12,7 @@ export interface User {
   avatarUrl?: string;
   credits?: number;
   email?: string;
+  freeCreditsClaimed?: boolean;
   fullName?: string;
   id?: number;
   joinedAt?: string;

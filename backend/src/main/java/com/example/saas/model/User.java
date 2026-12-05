@@ -41,6 +41,12 @@ public class User {
     
     @Column(nullable = false)
     private Integer credits = 0;
+    
+    @Column(nullable = false)
+    private boolean freeCreditsClaimed = false;
+
+    public boolean isFreeCreditsClaimed() { return freeCreditsClaimed; }
+    public void setFreeCreditsClaimed(boolean freeCreditsClaimed) { this.freeCreditsClaimed = freeCreditsClaimed; }
 
     public Integer getCredits() {
         return credits != null ? credits : 0;

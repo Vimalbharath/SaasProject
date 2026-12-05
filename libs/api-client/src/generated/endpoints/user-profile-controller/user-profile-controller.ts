@@ -27,9 +27,12 @@ import type {
 import type {
   ChangePassword200,
   ChangePasswordRequest,
+  ClaimFreeCredits200,
+  CreateCreditRequestBody,
   CreateTenantForLoggedInUser200,
   CreateTenantRequest,
   GetMyProfile200,
+  RequestCredits200,
   UpdateMyProfile200,
   UpdateProfileRequest
 } from '../../models'
@@ -133,6 +136,101 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
       > => {
 
       const mutationOptions = getUpdateMyProfileMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const claimFreeCredits = (
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<ClaimFreeCredits200>> => {
+    
+    return axios.default.post(
+      `/api/me/credits/claim-free`,undefined,options
+    );
+  }
+
+
+
+export const getClaimFreeCreditsMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimFreeCredits>>, TError,void, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof claimFreeCredits>>, TError,void, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimFreeCredits>>, void> = () => {
+          
+
+          return  claimFreeCredits(axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimFreeCreditsMutationResult = NonNullable<Awaited<ReturnType<typeof claimFreeCredits>>>
+    
+    export type ClaimFreeCreditsMutationError = AxiosError<unknown>
+
+    export const useClaimFreeCredits = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimFreeCredits>>, TError,void, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof claimFreeCredits>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getClaimFreeCreditsMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const requestCredits = (
+    createCreditRequestBody: CreateCreditRequestBody, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<RequestCredits200>> => {
+    
+    return axios.default.post(
+      `/api/me/credit-requests`,
+      createCreditRequestBody,options
+    );
+  }
+
+
+
+export const getRequestCreditsMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCredits>>, TError,{data: CreateCreditRequestBody}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof requestCredits>>, TError,{data: CreateCreditRequestBody}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCredits>>, {data: CreateCreditRequestBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestCredits(data,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestCreditsMutationResult = NonNullable<Awaited<ReturnType<typeof requestCredits>>>
+    export type RequestCreditsMutationBody = CreateCreditRequestBody
+    export type RequestCreditsMutationError = AxiosError<unknown>
+
+    export const useRequestCredits = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCredits>>, TError,{data: CreateCreditRequestBody}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof requestCredits>>,
+        TError,
+        {data: CreateCreditRequestBody},
+        TContext
+      > => {
+
+      const mutationOptions = getRequestCreditsMutationOptions(options);
 
       return useMutation(mutationOptions);
     }
