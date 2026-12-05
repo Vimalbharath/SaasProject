@@ -31,6 +31,7 @@ import type {
   CreateCreditRequestBody,
   CreateTenantForLoggedInUser200,
   CreateTenantRequest,
+  CreditRequestDTO,
   GetMyProfile200,
   RequestCredits200,
   UpdateMyProfile200,
@@ -186,7 +187,59 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
 
       return useMutation(mutationOptions);
     }
-    export const requestCredits = (
+    export const getMyCreditRequests = (
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<CreditRequestDTO[]>> => {
+    
+    return axios.default.get(
+      `/api/me/credit-requests`,options
+    );
+  }
+
+
+export const getGetMyCreditRequestsQueryKey = () => {
+    return [`/api/me/credit-requests`] as const;
+    }
+
+    
+export const getGetMyCreditRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getMyCreditRequests>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCreditRequests>>, TError, TData>>, axios?: AxiosRequestConfig}
+) => {
+
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCreditRequestsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCreditRequests>>> = ({ signal }) => getMyCreditRequests({ signal, ...axiosOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCreditRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyCreditRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCreditRequests>>>
+export type GetMyCreditRequestsQueryError = AxiosError<unknown>
+
+export const useGetMyCreditRequests = <TData = Awaited<ReturnType<typeof getMyCreditRequests>>, TError = AxiosError<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCreditRequests>>, TError, TData>>, axios?: AxiosRequestConfig}
+
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+
+  const queryOptions = getGetMyCreditRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+export const requestCredits = (
     createCreditRequestBody: CreateCreditRequestBody, options?: AxiosRequestConfig
  ): Promise<AxiosResponse<RequestCredits200>> => {
     

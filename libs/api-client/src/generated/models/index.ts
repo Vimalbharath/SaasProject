@@ -30,6 +30,7 @@ export * from './createTournament200';
 export * from './createTournamentDTO';
 export * from './createTournamentDTOCompetitorScope';
 export * from './createTournamentDTOStandingsMode';
+export * from './creditRequestDTO';
 export * from './deleteGame200';
 export * from './deleteOrganizer200';
 export * from './deleteTenant200';
