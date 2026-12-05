@@ -11,6 +11,7 @@ import { BackendWakeBanner } from './components/BackendStatusUI';
 import { CreateTournamentPage } from './components/pages/CreateTournamentPage';
 import { CreateGamePage } from './components/pages/CreateGamePage';
 import { UserProfilePageContainer } from './components/pages/UserProfilePageContainer';
+import { CreditPacksPage } from './components/pages/CreditPacksPage';
 
 function Layout() {
     return (
@@ -40,6 +41,7 @@ export default function App() {
                     <Route path="/super-admin" element={<SuperAdminPanel />} />
                     <Route path="/profile" element={<UserProfilePageContainer />} />
                     <Route path="/tournaments/:tournamentId" element={<PublicTournamentDetailsPage />} />
+                    <Route path="/creditspack" element={<CreditPacksPage />} />
 
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>

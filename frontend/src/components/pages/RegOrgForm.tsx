@@ -137,9 +137,9 @@ export const RegOrgForm: React.FC = () => {
                         <button
                             type="button"
                             style={styles.primaryBtn}
-                            onClick={() => navigate('/profile')}
+                            onClick={() => navigate('/creditspack')}
                         >
-                            + Get More Credits
+                            + Get Credits
                         </button>
                     )}
                     <NavLink to="/" style={{ ...styles.secondaryBtn, textDecoration: 'none' }}>
