@@ -1,78 +1,45 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
+import React, { useMemo, useState } from 'react';
 import {
     useGetAllTenants,
     useDeleteTenant,
     useGetAllUsers,
     useAddCreditsToUser,
+    useGetPendingCreditRequests,
+    useApproveCreditRequest,
+    useRejectCreditRequest,
+    type AdminUserDTO,
+    type CreditRequestDTO,
 } from '@saas/api-client';
-import { useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
 type SuperAdminTab = 'CREDIT_REQUESTS' | 'USERS' | 'ORGANIZATIONS';
 
-interface AdminUserItem {
-    id?: number;
-    fullName?: string;
-    username?: string;
-    email?: string;
-    avatarUrl?: string;
-    joinedAt?: string;
-    role?: string;
-    credits?: number;
-    tenantId?: number | null;
-    tenantName?: string | null;
-    tenantStatus?: string | null;
-}
-
-interface CreditRequestItem {
-    id: number;
-    userId: number;
-    fullName?: string;
-    username: string;
-    email?: string;
-    currentCredits?: number;
-    amount: number;
-    status: string;
-    requestedAt?: string;
+function extractErrorMessage(err: any, fallback: string): string {
+    const data = err?.response?.data;
+    if (typeof data === 'string' && data.trim()) return data;
+    if (data && typeof data === 'object' && typeof data.message === 'string') {
+        return data.message;
+    }
+    if (typeof err?.message === 'string' && err.message.trim()) return err.message;
+    return fallback;
 }
 
 export const SuperAdminPanel: React.FC = () => {
-    const { token } = useAuth();
     const [activeTab, setActiveTab] = useState<SuperAdminTab>('CREDIT_REQUESTS');
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [userSearch, setUserSearch] = useState('');
     const [orgSearch, setOrgSearch] = useState('');
 
-    // Credit Requests state (works even before Orval regenerates new endpoints)
-    const [pendingRequests, setPendingRequests] = useState<CreditRequestItem[]>([]);
-    const [isLoadingRequests, setIsLoadingRequests] = useState(false);
-    const [processingRequestId, setProcessingRequestId] = useState<number | null>(null);
+    // Credit Requests hooks
+    const {
+        data: pendingCreditRes,
+        isLoading: isLoadingRequests,
+        refetch: refetchPendingCredits,
+    } = useGetPendingCreditRequests();
+    const approveCreditMutation = useApproveCreditRequest();
+    const rejectCreditMutation = useRejectCreditRequest();
 
-    const authHeaders = useMemo(
-        () => (token ? { Authorization: `Bearer ${token}` } : undefined),
-        [token]
-    );
-
-    const fetchPendingRequests = useCallback(async () => {
-        setIsLoadingRequests(true);
-        try {
-            const res = await axios.get('/api/super-admin/credit-requests/pending', {
-                headers: authHeaders,
-            });
-            setPendingRequests(Array.isArray(res.data) ? res.data : []);
-        } catch {
-            setPendingRequests([]);
-        } finally {
-            setIsLoadingRequests(false);
-        }
-    }, [authHeaders]);
-
-    useEffect(() => {
-        fetchPendingRequests();
-    }, [fetchPendingRequests]);
-
-    // Users & Direct Credit Grant Orval hooks
+    // Users & Direct Credit Grant hooks
     const {
         data: allUsersRes,
         isLoading: isLoadingUsers,
@@ -80,7 +47,7 @@ export const SuperAdminPanel: React.FC = () => {
     } = useGetAllUsers();
     const addCreditsMutation = useAddCreditsToUser();
 
-    // Organizations Orval hooks
+    // Organizations hooks
     const {
         data: allTenantsRes,
         isLoading: isLoadingTenants,
@@ -88,13 +55,18 @@ export const SuperAdminPanel: React.FC = () => {
     } = useGetAllTenants();
     const deleteTenantMutation = useDeleteTenant();
 
-    const users: AdminUserItem[] = useMemo(() => {
-        const raw = allUsersRes?.data ?? allUsersRes;
+    const pendingRequests: CreditRequestDTO[] = useMemo(() => {
+        const raw = (pendingCreditRes as any)?.data ?? pendingCreditRes;
+        return Array.isArray(raw) ? raw : [];
+    }, [pendingCreditRes]);
+
+    const users: AdminUserDTO[] = useMemo(() => {
+        const raw = (allUsersRes as any)?.data ?? allUsersRes;
         return Array.isArray(raw) ? raw : [];
     }, [allUsersRes]);
 
     const tenants: any[] = useMemo(() => {
-        const raw = allTenantsRes?.data ?? allTenantsRes;
+        const raw = (allTenantsRes as any)?.data ?? allTenantsRes;
         return Array.isArray(raw) ? raw : [];
     }, [allTenantsRes]);
 
@@ -106,7 +78,7 @@ export const SuperAdminPanel: React.FC = () => {
                 (u.fullName || '').toLowerCase().includes(q) ||
                 (u.username || '').toLowerCase().includes(q) ||
                 (u.email || '').toLowerCase().includes(q) ||
-                (u.tenantName || '').toLowerCase().includes(q)
+                ((u as any).tenantName || '').toLowerCase().includes(q)
         );
     }, [users, userSearch]);
 
@@ -127,47 +99,46 @@ export const SuperAdminPanel: React.FC = () => {
     );
 
     const refreshAll = () => {
-        fetchPendingRequests();
+        refetchPendingCredits();
         refetchAllUsers();
         refetchAllTenants();
     };
 
-    const handleApproveRequest = async (requestId: number) => {
-        setProcessingRequestId(requestId);
-        try {
-            await axios.post(
-                `/api/super-admin/credit-requests/${requestId}/approve`,
-                {},
-                { headers: authHeaders }
-            );
-            await Promise.all([fetchPendingRequests(), refetchAllUsers()]);
-        } catch (err: any) {
-            alert(
-                'Failed to approve credit request: ' +
-                (err?.response?.data?.message || err?.message || 'Unknown error')
-            );
-        } finally {
-            setProcessingRequestId(null);
-        }
+    const handleApproveRequest = (requestId?: number) => {
+        if (requestId == null) return;
+        approveCreditMutation.mutate(
+            { id: requestId },
+            {
+                onSuccess: () => {
+                    refetchPendingCredits();
+                    refetchAllUsers();
+                },
+                onError: (err: any) => {
+                    alert(
+                        'Failed to approve credit request: ' +
+                        extractErrorMessage(err, 'Unknown error')
+                    );
+                },
+            }
+        );
     };
 
-    const handleRejectRequest = async (requestId: number) => {
-        setProcessingRequestId(requestId);
-        try {
-            await axios.post(
-                `/api/super-admin/credit-requests/${requestId}/reject`,
-                {},
-                { headers: authHeaders }
-            );
-            await fetchPendingRequests();
-        } catch (err: any) {
-            alert(
-                'Failed to reject credit request: ' +
-                (err?.response?.data?.message || err?.message || 'Unknown error')
-            );
-        } finally {
-            setProcessingRequestId(null);
-        }
+    const handleRejectRequest = (requestId?: number) => {
+        if (requestId == null) return;
+        rejectCreditMutation.mutate(
+            { id: requestId },
+            {
+                onSuccess: () => {
+                    refetchPendingCredits();
+                },
+                onError: (err: any) => {
+                    alert(
+                        'Failed to reject credit request: ' +
+                        extractErrorMessage(err, 'Unknown error')
+                    );
+                },
+            }
+        );
     };
 
     const handleAdd100Credits = (userId?: number) => {
@@ -181,7 +152,7 @@ export const SuperAdminPanel: React.FC = () => {
                 onError: (err: any) => {
                     alert(
                         'Failed to add credits: ' +
-                        (err?.response?.data?.message || err?.message || 'Unknown error')
+                        extractErrorMessage(err, 'Unknown error')
                     );
                 },
             }
@@ -203,14 +174,14 @@ export const SuperAdminPanel: React.FC = () => {
                 onError: (err: any) => {
                     alert(
                         'Failed to delete organization: ' +
-                        (err?.response?.data?.message || err?.message || 'Unknown error')
+                        extractErrorMessage(err, 'Unknown error')
                     );
                 },
             }
         );
     };
 
-    const getInitials = (u: AdminUserItem) =>
+    const getInitials = (u: AdminUserDTO) =>
         (u.fullName || u.username || 'U')
             .split(' ')
             .filter(Boolean)
@@ -309,85 +280,82 @@ export const SuperAdminPanel: React.FC = () => {
                             </div>
                         ) : (
                             <div style={styles.grid}>
-                                {pendingRequests.map((req) => {
-                                    const isBusy = processingRequestId === req.id;
-                                    return (
-                                        <div
-                                            key={req.id}
-                                            style={{
-                                                ...styles.scoreCard,
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                justifyContent: 'space-between',
-                                                gap: '12px',
-                                            }}
-                                        >
-                                            <div>
-                                                <div style={styles.cardTop}>
-                                                    <span
-                                                        style={{
-                                                            ...styles.tierBadge,
-                                                            backgroundColor: '#dcfce7',
-                                                            color: '#15803d',
-                                                            fontWeight: 700,
-                                                        }}
-                                                    >
-                                                        +{req.amount} Credits
-                                                    </span>
-                                                    <span style={styles.tierBadge}>
-                                                        Balance: {req.currentCredits ?? 0}
-                                                    </span>
-                                                </div>
-
-                                                <h4 style={{ ...styles.gridCardTitle, marginTop: '8px' }}>
-                                                    {req.fullName || req.username}
-                                                </h4>
-                                                <p style={{ ...styles.sectionSub, margin: '2px 0' }}>
-                                                    @{req.username}
-                                                    {req.email ? ` • ${req.email}` : ''}
-                                                </p>
-                                                <p
+                                {pendingRequests.map((req, idx) => (
+                                    <div
+                                        key={req.id ?? idx}
+                                        style={{
+                                            ...styles.scoreCard,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'space-between',
+                                            gap: '12px',
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={styles.cardTop}>
+                                                <span
                                                     style={{
-                                                        ...styles.sectionSub,
-                                                        margin: '6px 0 0 0',
-                                                        fontSize: '12px',
+                                                        ...styles.tierBadge,
+                                                        backgroundColor: '#dcfce7',
+                                                        color: '#15803d',
+                                                        fontWeight: 700,
                                                     }}
                                                 >
-                                                    Requested:{' '}
-                                                    {req.requestedAt
-                                                        ? new Date(req.requestedAt).toLocaleString()
-                                                        : 'Just now'}
-                                                </p>
+                                                    +{req.amount ?? 0} Credits
+                                                </span>
+                                                <span style={styles.tierBadge}>
+                                                    Balance: {req.currentCredits ?? 0}
+                                                </span>
                                             </div>
 
-                                            <div
+                                            <h4 style={{ ...styles.gridCardTitle, marginTop: '8px' }}>
+                                                {req.fullName || req.username || 'User'}
+                                            </h4>
+                                            <p style={{ ...styles.sectionSub, margin: '2px 0' }}>
+                                                @{req.username}
+                                                {req.email ? ` • ${req.email}` : ''}
+                                            </p>
+                                            <p
                                                 style={{
-                                                    display: 'flex',
-                                                    gap: '8px',
-                                                    paddingTop: '10px',
-                                                    borderTop: '1px solid #e2e8f0',
+                                                    ...styles.sectionSub,
+                                                    margin: '6px 0 0 0',
+                                                    fontSize: '12px',
                                                 }}
                                             >
-                                                <button
-                                                    type="button"
-                                                    style={{ ...styles.successBtn, flex: 1 }}
-                                                    disabled={isBusy}
-                                                    onClick={() => handleApproveRequest(req.id)}
-                                                >
-                                                    {isBusy ? 'Approving...' : `Approve +${req.amount}`}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    style={styles.dangerBtn}
-                                                    disabled={isBusy}
-                                                    onClick={() => handleRejectRequest(req.id)}
-                                                >
-                                                    Reject
-                                                </button>
-                                            </div>
+                                                Requested:{' '}
+                                                {req.requestedAt
+                                                    ? new Date(req.requestedAt).toLocaleString()
+                                                    : 'Just now'}
+                                            </p>
                                         </div>
-                                    );
-                                })}
+
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                gap: '8px',
+                                                paddingTop: '10px',
+                                                borderTop: '1px solid #e2e8f0',
+                                            }}
+                                        >
+                                            <button
+                                                type="button"
+                                                style={{ ...styles.successBtn, flex: 1 }}
+                                                disabled={approveCreditMutation.isPending}
+                                                onClick={() => handleApproveRequest(req.id)}
+                                            >
+                                                Approve +{req.amount ?? 0}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                style={styles.dangerBtn}
+                                                disabled={rejectCreditMutation.isPending}
+                                                onClick={() => handleRejectRequest(req.id)}
+                                            >
+                                                Reject
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </div>
@@ -435,9 +403,9 @@ export const SuperAdminPanel: React.FC = () => {
                                         flexWrap: 'wrap',
                                     }}
                                 >
-                                    {selectedUser.avatarUrl ? (
+                                    {(selectedUser as any).avatarUrl ? (
                                         <img
-                                            src={selectedUser.avatarUrl}
+                                            src={(selectedUser as any).avatarUrl}
                                             alt={selectedUser.fullName || selectedUser.username}
                                             style={{
                                                 width: '52px',
@@ -493,15 +461,15 @@ export const SuperAdminPanel: React.FC = () => {
                                         <p style={{ ...styles.sectionSub, margin: '4px 0 0 0' }}>
                                             @{selectedUser.username} •{' '}
                                             {selectedUser.email || 'No email'} • Joined{' '}
-                                            {selectedUser.joinedAt
-                                                ? new Date(selectedUser.joinedAt).toLocaleDateString()
+                                            {(selectedUser as any).joinedAt
+                                                ? new Date((selectedUser as any).joinedAt).toLocaleDateString()
                                                 : 'N/A'}
                                         </p>
                                         <p style={{ ...styles.sectionSub, margin: '2px 0 0 0' }}>
                                             Organization:{' '}
                                             <strong>
-                                                {selectedUser.tenantName
-                                                    ? `${selectedUser.tenantName} (${selectedUser.tenantStatus || 'APPROVED'})`
+                                                {(selectedUser as any).tenantName
+                                                    ? `${(selectedUser as any).tenantName} (${(selectedUser as any).tenantStatus || 'APPROVED'})`
                                                     : 'None'}
                                             </strong>
                                         </p>
@@ -591,7 +559,7 @@ export const SuperAdminPanel: React.FC = () => {
                                                     fontWeight: 600,
                                                 }}
                                             >
-                                                Org: {u.tenantName || '—'}
+                                                Org: {(u as any).tenantName || '—'}
                                             </p>
                                         </div>
                                     );

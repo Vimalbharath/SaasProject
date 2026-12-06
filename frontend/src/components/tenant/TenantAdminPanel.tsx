@@ -160,6 +160,13 @@ export const TenantAdminTournamentsSection: React.FC = () => {
                     >
                         + Add Tournament
                     </button>
+                    <button
+                        type="button"
+                        style={styles.primaryBtn}
+                        onClick={() => navigate('/creditspack')}
+                    >
+                        + Get Credits
+                    </button>
                 </div>
             </div>
 

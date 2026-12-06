@@ -27,7 +27,10 @@ import type {
 import type {
   AddCreditsToUserParams,
   AdminUserDTO,
+  ApproveCreditRequest200,
+  CreditRequestDTO,
   DeleteTenant200,
+  RejectCreditRequest200,
   Tenant
 } from '../../models'
 
@@ -127,6 +130,100 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
       > => {
 
       const mutationOptions = getAddCreditsToUserMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const rejectCreditRequest = (
+    id: number, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<RejectCreditRequest200>> => {
+    
+    return axios.default.post(
+      `/api/super-admin/credit-requests/${id}/reject`,undefined,options
+    );
+  }
+
+
+
+export const getRejectCreditRequestMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectCreditRequest>>, TError,{id: number}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectCreditRequest>>, TError,{id: number}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectCreditRequest>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  rejectCreditRequest(id,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectCreditRequestMutationResult = NonNullable<Awaited<ReturnType<typeof rejectCreditRequest>>>
+    
+    export type RejectCreditRequestMutationError = AxiosError<unknown>
+
+    export const useRejectCreditRequest = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectCreditRequest>>, TError,{id: number}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof rejectCreditRequest>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+
+      const mutationOptions = getRejectCreditRequestMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const approveCreditRequest = (
+    id: number, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<ApproveCreditRequest200>> => {
+    
+    return axios.default.post(
+      `/api/super-admin/credit-requests/${id}/approve`,undefined,options
+    );
+  }
+
+
+
+export const getApproveCreditRequestMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCreditRequest>>, TError,{id: number}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof approveCreditRequest>>, TError,{id: number}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveCreditRequest>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveCreditRequest(id,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveCreditRequestMutationResult = NonNullable<Awaited<ReturnType<typeof approveCreditRequest>>>
+    
+    export type ApproveCreditRequestMutationError = AxiosError<unknown>
+
+    export const useApproveCreditRequest = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCreditRequest>>, TError,{id: number}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof approveCreditRequest>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+
+      const mutationOptions = getApproveCreditRequestMutationOptions(options);
 
       return useMutation(mutationOptions);
     }
@@ -276,6 +373,58 @@ export const useGetPendingTenants = <TData = Awaited<ReturnType<typeof getPendin
   ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
 
   const queryOptions = getGetPendingTenantsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+export const getPendingCreditRequests = (
+     options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<CreditRequestDTO[]>> => {
+    
+    return axios.default.get(
+      `/api/super-admin/credit-requests/pending`,options
+    );
+  }
+
+
+export const getGetPendingCreditRequestsQueryKey = () => {
+    return [`/api/super-admin/credit-requests/pending`] as const;
+    }
+
+    
+export const getGetPendingCreditRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getPendingCreditRequests>>, TError = AxiosError<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingCreditRequests>>, TError, TData>>, axios?: AxiosRequestConfig}
+) => {
+
+const {query: queryOptions, axios: axiosOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPendingCreditRequestsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPendingCreditRequests>>> = ({ signal }) => getPendingCreditRequests({ signal, ...axiosOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPendingCreditRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPendingCreditRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getPendingCreditRequests>>>
+export type GetPendingCreditRequestsQueryError = AxiosError<unknown>
+
+export const useGetPendingCreditRequests = <TData = Awaited<ReturnType<typeof getPendingCreditRequests>>, TError = AxiosError<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingCreditRequests>>, TError, TData>>, axios?: AxiosRequestConfig}
+
+  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+
+  const queryOptions = getGetPendingCreditRequestsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

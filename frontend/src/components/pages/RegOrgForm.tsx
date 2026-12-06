@@ -133,7 +133,7 @@ export const RegOrgForm: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    {!isLoadingProfile && !hasEnoughCredits && (
+                    {!isLoadingProfile && (
                         <button
                             type="button"
                             style={styles.primaryBtn}

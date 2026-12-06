@@ -9,6 +9,7 @@
 export * from './addCreditsToUserParams';
 export * from './addOrganizer200';
 export * from './adminUserDTO';
+export * from './approveCreditRequest200';
 export * from './changePassword200';
 export * from './changePasswordRequest';
 export * from './claimFreeCredits200';
@@ -48,6 +49,7 @@ export * from './organizerCreateRequest';
 export * from './publicTournamentDTO';
 export * from './registerTenant200';
 export * from './registerUser200';
+export * from './rejectCreditRequest200';
 export * from './requestCredits200';
 export * from './tenant';
 export * from './tenantRegisterDTO';
