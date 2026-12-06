@@ -35,7 +35,9 @@ import type {
   GetMyProfile200,
   RequestCredits200,
   UpdateMyProfile200,
-  UpdateProfileRequest
+  UpdateProfileRequest,
+  UpgradeTenantRequest,
+  UpgradeTenantTier200
 } from '../../models'
 
 
@@ -137,6 +139,54 @@ const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
       > => {
 
       const mutationOptions = getUpdateMyProfileMutationOptions(options);
+
+      return useMutation(mutationOptions);
+    }
+    export const upgradeTenantTier = (
+    upgradeTenantRequest: UpgradeTenantRequest, options?: AxiosRequestConfig
+ ): Promise<AxiosResponse<UpgradeTenantTier200>> => {
+    
+    return axios.default.post(
+      `/api/me/upgrade-tenant`,
+      upgradeTenantRequest,options
+    );
+  }
+
+
+
+export const getUpgradeTenantTierMutationOptions = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upgradeTenantTier>>, TError,{data: UpgradeTenantRequest}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationOptions<Awaited<ReturnType<typeof upgradeTenantTier>>, TError,{data: UpgradeTenantRequest}, TContext> => {
+const {mutation: mutationOptions, axios: axiosOptions} = options ?? {};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upgradeTenantTier>>, {data: UpgradeTenantRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  upgradeTenantTier(data,axiosOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpgradeTenantTierMutationResult = NonNullable<Awaited<ReturnType<typeof upgradeTenantTier>>>
+    export type UpgradeTenantTierMutationBody = UpgradeTenantRequest
+    export type UpgradeTenantTierMutationError = AxiosError<unknown>
+
+    export const useUpgradeTenantTier = <TError = AxiosError<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upgradeTenantTier>>, TError,{data: UpgradeTenantRequest}, TContext>, axios?: AxiosRequestConfig}
+): UseMutationResult<
+        Awaited<ReturnType<typeof upgradeTenantTier>>,
+        TError,
+        {data: UpgradeTenantRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpgradeTenantTierMutationOptions(options);
 
       return useMutation(mutationOptions);
     }

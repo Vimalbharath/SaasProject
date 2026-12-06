@@ -67,6 +67,8 @@ export * from './updateMyProfile200';
 export * from './updateOrganizer200';
 export * from './updateProfileRequest';
 export * from './updateResultDTO';
+export * from './upgradeTenantRequest';
+export * from './upgradeTenantTier200';
 export * from './user';
 export * from './userRegisterDTO';
 export * from './userRole';

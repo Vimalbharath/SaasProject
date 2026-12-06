@@ -87,7 +87,7 @@ export const CreditPacksPage: React.FC = () => {
         }
     };
 
-    const handleRequestPack = async (amount: 100 | 300 | 500) => {
+    const handleRequestPack = async (amount: 100 | 200 | 400) => {
         setIsSubmitting(true);
         setFeedback(null);
         try {
@@ -113,7 +113,7 @@ export const CreditPacksPage: React.FC = () => {
                 <div>
                     <strong style={{ fontSize: '18px', color: '#0f172a' }}>Credit Center</strong>
                     <p style={{ ...styles.sectionSub, margin: '4px 0 0 0' }}>
-                        Claim your one-time 100 free credits or request 100, 300, or 500 credits. Each workspace costs 100 credits.
+                        Claim your one-time 100 free credits first and request 200, 400 credits.
                     </p>
                 </div>
 

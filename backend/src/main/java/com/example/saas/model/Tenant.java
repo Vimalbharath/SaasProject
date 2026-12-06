@@ -10,7 +10,7 @@ public class Tenant {
     private Long id;
 
     private String name;
-    private String tier; // FREE, PRO, ADVANCED
+    private String tier; // BASIC, PRO, ADVANCED
 
     @Enumerated(EnumType.STRING)
     private TenantStatus status = TenantStatus.PENDING;

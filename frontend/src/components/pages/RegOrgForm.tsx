@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
     useCreateTenantForLoggedInUser,
@@ -7,26 +7,30 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
-const ORG_CREATION_COST = 100;
-
 const TIER_OPTIONS = [
     {
-        key: 'FREE',
-        title: 'Free Tier',
+        key: 'BASIC',
+        title: 'Basic Tier',
+        cost: 100,
         badge: '100 CREDITS',
-        subtitle: 'Single-tenant workspace for local leagues, clubs & school meets',
+        quotas: '1 Tournament • 1 Game • 25 Matches',
+        subtitle: 'Starter workspace for single-sport leagues, clubs & school meets',
     },
     {
-        key: 'PRO',
-        title: 'Pro Tier',
-        badge: '100 CREDITS',
-        subtitle: 'Multi-division houses, unlimited events & custom brackets',
+        key: 'INTERMEDIATE',
+        title: 'Intermediate Tier',
+        cost: 300,
+        badge: '300 CREDITS',
+        quotas: '3 Tournaments • 5 Games • 50 Matches',
+        subtitle: 'Multi-division houses, seasonal tournaments & growing clubs',
     },
     {
         key: 'ADVANCED',
         title: 'Advanced Tier',
-        badge: '100 CREDITS',
-        subtitle: 'Multi-sport meets, committee roles & full tournament analytics',
+        cost: 500,
+        badge: '500 CREDITS',
+        quotas: '5 Tournaments • 10 Games • 100 Matches',
+        subtitle: 'Full multi-sport meets, committee delegation & large brackets',
     },
 ] as const;
 
@@ -38,7 +42,7 @@ export const RegOrgForm: React.FC = () => {
     const location = useLocation();
 
     const [regOrgName, setRegOrgName] = useState('');
-    const [regTier, setRegTier] = useState<TierKey>('FREE');
+    const [regTier, setRegTier] = useState<TierKey>('BASIC');
 
     const {
         data: profileRes,
@@ -56,8 +60,16 @@ export const RegOrgForm: React.FC = () => {
 
     const profile: any = profileRes?.data ?? profileRes;
     const availableCredits = typeof profile?.credits === 'number' ? profile.credits : 0;
-    const hasEnoughCredits = availableCredits >= ORG_CREATION_COST;
     const existingTenantId = profile?.tenantId;
+
+    const selectedTier = useMemo(
+        () => TIER_OPTIONS.find((t) => t.key === regTier) ?? TIER_OPTIONS[0],
+        [regTier]
+    );
+
+    const requiredCredits = selectedTier.cost;
+    const hasEnoughCredits = availableCredits >= requiredCredits;
+    const creditShortfall = Math.max(0, requiredCredits - availableCredits);
 
     const handleRegister = (e: React.FormEvent) => {
         e.preventDefault();
@@ -67,7 +79,7 @@ export const RegOrgForm: React.FC = () => {
             {
                 data: {
                     organizationName: regOrgName.trim(),
-                    tier: regTier,
+                    tier: selectedTier.key,
                 },
             },
             {
@@ -93,14 +105,15 @@ export const RegOrgForm: React.FC = () => {
         );
     };
 
-    const optionCardStyle = (selected: boolean): React.CSSProperties => ({
+    const optionCardStyle = (selected: boolean, affordable: boolean): React.CSSProperties => ({
         display: 'flex',
         flexDirection: 'column',
         gap: '6px',
         padding: '14px 16px',
         borderRadius: '10px',
         border: selected ? '2px solid #2563eb' : '1px solid #cbd5e1',
-        backgroundColor: selected ? '#eff6ff' : '#ffffff',
+        backgroundColor: selected ? '#eff6ff' : affordable ? '#ffffff' : '#f8fafc',
+        opacity: affordable ? 1 : 0.85,
         cursor: 'pointer',
         textAlign: 'left',
         transition: 'border-color 0.15s ease, background-color 0.15s ease',
@@ -108,11 +121,19 @@ export const RegOrgForm: React.FC = () => {
 
     return (
         <div style={{ ...styles.container, paddingTop: '28px' }}>
-            {/* Credit Balance & Account Status Banner */}
+            {/* Credit Balance & Selected Tier Requirement Banner */}
             <div style={styles.tenantBanner}>
                 <div>
                     <span style={styles.label}>Available Credits</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px', flexWrap: 'wrap' }}>
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            marginTop: '4px',
+                            flexWrap: 'wrap',
+                        }}
+                    >
                         <strong style={{ fontSize: '20px', color: '#0f172a' }}>
                             {isLoadingProfile ? 'Loading...' : `${availableCredits} Credits`}
                         </strong>
@@ -125,8 +146,8 @@ export const RegOrgForm: React.FC = () => {
                                 }}
                             >
                                 {hasEnoughCredits
-                                    ? `${ORG_CREATION_COST} credits required`
-                                    : `Need ${ORG_CREATION_COST - availableCredits} more credits`}
+                                    ? `${selectedTier.title}: ${requiredCredits} credits required`
+                                    : `${selectedTier.title} needs ${creditShortfall} more credits`}
                             </span>
                         )}
                     </div>
@@ -176,7 +197,10 @@ export const RegOrgForm: React.FC = () => {
                     <div style={{ marginBottom: '18px' }}>
                         <h3 style={styles.sectionTitle}>Create New Organization Workspace</h3>
                         <p style={styles.sectionSub}>
-                            Your logged-in account (<strong>{profile?.fullName || profile?.username}</strong>) will be assigned as the Tenant Admin.
+                            Your logged-in account (
+                            <strong>{profile?.fullName || profile?.username}</strong>) will be
+                            assigned as the Tenant Admin. You can start on Basic (100 credits) and
+                            upgrade tiers anytime.
                         </p>
                     </div>
 
@@ -188,7 +212,7 @@ export const RegOrgForm: React.FC = () => {
                                 placeholder="e.g., Chennai Super Strikers"
                                 value={regOrgName}
                                 onChange={(e) => setRegOrgName(e.target.value)}
-                                disabled={isLoadingProfile || !hasEnoughCredits || createOrgMutation.isPending}
+                                disabled={isLoadingProfile || createOrgMutation.isPending}
                                 required
                             />
                         </div>
@@ -196,33 +220,51 @@ export const RegOrgForm: React.FC = () => {
                         <div style={{ marginBottom: '22px' }}>
                             <label style={styles.label}>Plan Tier</label>
                             <div style={styles.grid}>
-                                {TIER_OPTIONS.map((opt) => (
-                                    <button
-                                        key={opt.key}
-                                        type="button"
-                                        style={optionCardStyle(regTier === opt.key)}
-                                        onClick={() => setRegTier(opt.key)}
-                                        disabled={isLoadingProfile || !hasEnoughCredits || createOrgMutation.isPending}
-                                    >
-                                        <div
-                                            style={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                alignItems: 'center',
-                                                gap: '8px',
-                                                width: '100%',
-                                            }}
+                                {TIER_OPTIONS.map((opt) => {
+                                    const affordable = availableCredits >= opt.cost;
+                                    return (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            style={optionCardStyle(regTier === opt.key, affordable)}
+                                            onClick={() => setRegTier(opt.key)}
+                                            disabled={isLoadingProfile || createOrgMutation.isPending}
                                         >
-                                            <span style={{ fontWeight: 700, fontSize: '15px', color: '#0f172a' }}>
-                                                {opt.title}
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                    gap: '8px',
+                                                    width: '100%',
+                                                }}
+                                            >
+                                                <span
+                                                    style={{
+                                                        fontWeight: 700,
+                                                        fontSize: '15px',
+                                                        color: '#0f172a',
+                                                    }}
+                                                >
+                                                    {opt.title}
+                                                </span>
+                                                <span style={styles.tierBadge}>{opt.badge}</span>
+                                            </div>
+                                            <span
+                                                style={{
+                                                    fontSize: '12px',
+                                                    fontWeight: 600,
+                                                    color: '#1d4ed8',
+                                                }}
+                                            >
+                                                {opt.quotas}
                                             </span>
-                                            <span style={styles.tierBadge}>{opt.badge}</span>
-                                        </div>
-                                        <span style={{ fontSize: '13px', color: '#475569' }}>
-                                            {opt.subtitle}
-                                        </span>
-                                    </button>
-                                ))}
+                                            <span style={{ fontSize: '13px', color: '#475569' }}>
+                                                {opt.subtitle}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
@@ -238,8 +280,8 @@ export const RegOrgForm: React.FC = () => {
                             }}
                         >
                             <span style={{ fontSize: '13px', color: '#475569' }}>
-                                Cost: <strong>{ORG_CREATION_COST} Credits</strong> • Remaining:{' '}
-                                <strong>{Math.max(0, availableCredits - ORG_CREATION_COST)} Credits</strong>
+                                Cost: <strong>{requiredCredits} Credits</strong> ({selectedTier.title}) • Remaining:{' '}
+                                <strong>{Math.max(0, availableCredits - requiredCredits)} Credits</strong>
                             </span>
 
                             <button
@@ -254,7 +296,9 @@ export const RegOrgForm: React.FC = () => {
                             >
                                 {createOrgMutation.isPending
                                     ? 'Creating Workspace...'
-                                    : `Create Workspace (${ORG_CREATION_COST} Credits)`}
+                                    : hasEnoughCredits
+                                        ? `Create ${selectedTier.title} (${requiredCredits} Credits)`
+                                        : `Need ${creditShortfall} More Credits`}
                             </button>
                         </div>
                     </form>

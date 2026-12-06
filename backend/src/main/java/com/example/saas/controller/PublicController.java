@@ -128,7 +128,7 @@ public class PublicController {
         }
 
         userRepo.save(player);
-        return ResponseEntity.ok("Player account created successfully. You can now sign in.");
+        return ResponseEntity.ok("Account created successfully. You can now sign in.");
     }
 
     public static class UserRegisterDTO {

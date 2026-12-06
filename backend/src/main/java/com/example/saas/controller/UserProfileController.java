@@ -10,11 +10,15 @@ import com.example.saas.model.User;
 import com.example.saas.model.CreditRequest;
 import com.example.saas.repository.*;
 import com.example.saas.security.*;
+import com.example.saas.service.TenantTierPolicy;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -30,19 +34,22 @@ public class UserProfileController {
     private final PasswordEncoder encoder;
     private final CreditRequestRepository creditRequestRepo;
     private final JwtUtils jwtUtils;
+    private final TenantTierPolicy tierPolicy;
 
     public UserProfileController(
             UserRepository userRepo,
             TenantRepository tenantRepo,
             CreditRequestRepository creditRequestRepo,
             PasswordEncoder encoder,
-            JwtUtils jwtUtils
+            JwtUtils jwtUtils,
+            TenantTierPolicy tierPolicy
     ) {
         this.userRepo = userRepo;
         this.tenantRepo = tenantRepo;
         this.creditRequestRepo=creditRequestRepo;
         this.encoder = encoder;
         this.jwtUtils = jwtUtils;
+        this.tierPolicy=tierPolicy;
     }
 
     @GetMapping("/profile")
@@ -200,27 +207,117 @@ public class UserProfileController {
                 .toList();
     }
     
+    @PostMapping("/upgrade-tenant")
+    @Transactional
+    public ResponseEntity<?> upgradeTenantTier(
+            Authentication auth,
+            @RequestBody(required = false) UpgradeTenantRequest req
+    ) {
+        if (auth == null || auth.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "You must be logged in to upgrade an organization."));
+        }
+
+        if (req == null || req.targetTier() == null || req.targetTier().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "targetTier is required (INTERMEDIATE or ADVANCED)."));
+        }
+
+        String normalizedTarget = req.targetTier().trim().toUpperCase();
+        if (!List.of("INTERMEDIATE", "ADVANCED").contains(normalizedTarget)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid targetTier. Choose INTERMEDIATE or ADVANCED."));
+        }
+
+        User user = userRepo.findByUsername(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Authenticated user not found."));
+
+        Tenant tenant = user.getTenant();
+        if (tenant == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "No organization found for this account. Create one first."));
+        }
+
+        TenantTierPolicy.TierSpec currentSpec = tierPolicy.specForTier(tenant.getTier());
+        TenantTierPolicy.TierSpec targetSpec = tierPolicy.specForTier(normalizedTarget);
+
+        int currentRank = TenantTierPolicy.TIER_ORDER.indexOf(currentSpec.tier());
+        int targetRank = TenantTierPolicy.TIER_ORDER.indexOf(targetSpec.tier());
+
+        if (targetRank <= currentRank) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", String.format(
+                            "Cannot move from %s to %s. Choose a higher tier.",
+                            currentSpec.tier(), targetSpec.tier()
+                    )
+            ));
+        }
+
+        int upgradeCost = targetSpec.tierCredits() - currentSpec.tierCredits();
+        int currentCredits = user.getCredits() != null ? user.getCredits() : 0;
+
+        if (currentCredits < upgradeCost) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "code", "INSUFFICIENT_CREDITS",
+                    "message", String.format(
+                            "Upgrading %s to %s requires %d credits, but you have %d.",
+                            currentSpec.tier(), targetSpec.tier(), upgradeCost, currentCredits
+                    ),
+                    "requiredCredits", upgradeCost,
+                    "currentCredits", currentCredits
+            ));
+        }
+
+        user.setCredits(currentCredits - upgradeCost);
+        userRepo.save(user);
+
+        tenant.setTier(targetSpec.tier());
+        tenant = tenantRepo.save(tenant);
+
+        return ResponseEntity.ok(Map.of(
+                "message", String.format(
+                        "Organization upgraded from %s to %s (%d credits used).",
+                        currentSpec.tier(), targetSpec.tier(), upgradeCost
+                ),
+                "tenantId", tenant.getId(),
+                "tenantName", tenant.getName(),
+                "previousTier", currentSpec.tier(),
+                "tier", tenant.getTier(),
+                "creditsUsed", upgradeCost,
+                "remainingCredits", user.getCredits(),
+                "maxTournaments", targetSpec.maxTournaments(),
+                "maxGames", targetSpec.maxGames(),
+                "maxMatches", targetSpec.maxMatches()
+        ));
+    }
+    
     @PostMapping("/create-tenant")
     @Transactional
     public ResponseEntity<?> createTenantForLoggedInUser(
             Authentication auth,
-            @RequestBody CreateTenantRequest dto
+            @RequestBody(required = false) CreateTenantRequest dto
     ) {
-        final int ORG_CREATION_COST = 100;
-        
-
         if (auth == null || auth.getName() == null) {
-            return ResponseEntity.status(401).body(Map.of("message", "You must be logged in to create an organization."));
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "You must be logged in to create an organization."));
         }
 
-        if (dto.organizationName() == null || dto.organizationName().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Organization name is required."));
+        if (dto == null || dto.organizationName() == null || dto.organizationName().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Organization name is required."));
+        }
+
+        String normalizedTier = (dto.tier() != null && !dto.tier().isBlank())
+                ? dto.tier().trim().toUpperCase()
+                : "BASIC";
+
+        if (!List.of("BASIC", "INTERMEDIATE", "ADVANCED").contains(normalizedTier)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid tier. Choose BASIC, INTERMEDIATE, or ADVANCED."));
         }
 
         User user = userRepo.findByUsername(auth.getName())
-                .orElseThrow(() -> new RuntimeException("Authenticated user not found."));
-        
-        
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Authenticated user not found."));
 
         if (user.getTenant() != null) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -228,25 +325,28 @@ public class UserProfileController {
             ));
         }
 
+        TenantTierPolicy.TierSpec spec = tierPolicy.specForTier(normalizedTier);
+        int requiredCredits = spec.tierCredits();
+
         int currentCredits = user.getCredits() != null ? user.getCredits() : 0;
-        if (currentCredits < ORG_CREATION_COST) {
+        if (currentCredits < requiredCredits) {
             return ResponseEntity.badRequest().body(Map.of(
-                    "message", "Insufficient credits. You need " + ORG_CREATION_COST + " credits, but have " + currentCredits + "."
+                    "message", String.format(
+                            "%s tier requires %d credits, but you have %d.",
+                            spec.tier(), requiredCredits, currentCredits
+                    )
             ));
         }
 
-        user.setCredits(currentCredits - ORG_CREATION_COST);
-
-        // 1. Deduct 100 credits
-
+        // 1. Deduct tier-based credits
+        user.setCredits(currentCredits - requiredCredits);
 
         // 2. Create Tenant
-        String tier = (dto.tier() != null && !dto.tier().isBlank()) ? dto.tier().trim() : "FREE";
-        Tenant tenant = new Tenant(dto.organizationName().trim(), tier);
-        tenant.setStatus(TenantStatus.APPROVED); // Or TenantStatus.APPROVED for instant access
+        Tenant tenant = new Tenant(dto.organizationName().trim(), spec.tier());
+        tenant.setStatus(TenantStatus.APPROVED);
         tenant = tenantRepo.save(tenant);
 
-        // 3. Link Tenant & upgrade role while keeping fullName, email & player history
+        // 3. Link Tenant & upgrade role while keeping profile & match history intact
         user.setTenant(tenant);
         if (user.getRole() == Role.ROLE_PLAYER) {
             user.setRole(Role.ROLE_TENANT_ADMIN);
@@ -261,11 +361,15 @@ public class UserProfileController {
         );
 
         return ResponseEntity.ok(Map.of(
-                "message", "Organization created! " + ORG_CREATION_COST + " credits used.",
+                "message", "Organization created! " + requiredCredits + " credits used.",
                 "token", refreshedToken,
                 "role", user.getRole().name(),
                 "tenantId", tenant.getId(),
                 "tenantName", tenant.getName(),
+                "tier", tenant.getTier(),
+                "maxTournaments", spec.maxTournaments(),
+                "maxGames", spec.maxGames(),
+                "maxMatches", spec.maxMatches(),
                 "remainingCredits", user.getCredits()
         ));
     }

@@ -1,11 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { dashboardStyles as styles } from '../../styles/dashboardStyles';
 
-export type CreditPackId = 'FREE_100' | 'PACK_100' | 'PACK_300' | 'PACK_500';
+export type CreditPackAmount = 100 | 200 | 400;
+export type CreditPackId =
+    | 'FREE_100'
+    | 'PACK_100'
+    | 'PACK_200'
+    | 'PACK_300'
+    | 'PACK_400'
+    | 'PACK_500';
 
 interface CreditPackOption {
     id: CreditPackId;
-    amount: number;
+    amount: CreditPackAmount;
     title: string;
     badge: string;
     description: string;
@@ -18,30 +25,25 @@ const CREDIT_PACK_OPTIONS: CreditPackOption[] = [
         amount: 100,
         title: '100 Free Credits',
         badge: 'FREE • ONE-TIME',
-        description: 'Instant starter grant to launch your first organization workspace.',
+        description: 'Instant starter grant — enough to launch a BASIC.',
         isFree: true,
     },
     {
-        id: 'PACK_100',
-        amount: 100,
-        title: '100 Credits',
-        badge: 'STARTER TOP-UP',
-        description: 'Add 100 credits for 1 new organization (Super Admin approval).',
+        id: 'PACK_200',
+        amount: 200,
+        title: '200 Credits',
+        badge: 'UPGRADE PACK',
+        description: '+200 credits — One tier up.',
     },
+
     {
-        id: 'PACK_300',
-        amount: 300,
-        title: '300 Credits',
-        badge: 'POPULAR',
-        description: 'Create up to 3 organizations or reserve balance for leagues.',
+        id: 'PACK_400',
+        amount: 400,
+        title: '400 Credits',
+        badge: 'FAST-TRACK',
+        description: '+400 credits — Jump to ADVANCED tier.',
     },
-    {
-        id: 'PACK_500',
-        amount: 500,
-        title: '500 Credits',
-        badge: 'PRO BUNDLE',
-        description: 'Best for multi-club organizers and tournament federations.',
-    },
+
 ];
 
 interface CreditPacksGridProps {
@@ -51,7 +53,7 @@ interface CreditPacksGridProps {
     pendingAmount?: number;
     isSubmitting: boolean;
     onClaimFree: () => Promise<void>;
-    onRequestPack: (amount: 100 | 300 | 500) => Promise<void>;
+    onRequestPack: (amount: CreditPackAmount) => Promise<void>;
 }
 
 export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
@@ -64,11 +66,18 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
     onRequestPack,
 }) => {
     const [selectedPackId, setSelectedPackId] = useState<CreditPackId>(
-        freeCreditsClaimed ? 'PACK_100' : 'FREE_100'
+        freeCreditsClaimed ? 'PACK_200' : 'FREE_100'
     );
 
+    useEffect(() => {
+        if (freeCreditsClaimed && selectedPackId === 'FREE_100') {
+            setSelectedPackId('PACK_200');
+        }
+    }, [freeCreditsClaimed, selectedPackId]);
+
     const selectedPack =
-        CREDIT_PACK_OPTIONS.find((p) => p.id === selectedPackId) ?? CREDIT_PACK_OPTIONS[0];
+        CREDIT_PACK_OPTIONS.find((p) => p.id === selectedPackId) ??
+        (freeCreditsClaimed ? CREDIT_PACK_OPTIONS[2] : CREDIT_PACK_OPTIONS[0]);
 
     const isFreeOption = Boolean(selectedPack.isFree);
     const isActionDisabled =
@@ -79,14 +88,14 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
         if (isActionDisabled) return;
         if (isFreeOption) {
             await onClaimFree();
-            setSelectedPackId('PACK_100');
+            setSelectedPackId('PACK_200');
         } else {
-            await onRequestPack(selectedPack.amount as 100 | 300 | 500);
+            await onRequestPack(selectedPack.amount);
         }
     };
 
     const cardStyle = (opt: CreditPackOption, selected: boolean): React.CSSProperties => {
-        const disabled = opt.isFree ? freeCreditsClaimed : false;
+        const disabled = Boolean(opt.isFree && freeCreditsClaimed);
         return {
             display: 'flex',
             flexDirection: 'column',
@@ -107,9 +116,9 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
         <div style={styles.card}>
             <div style={styles.sectionHeader}>
                 <div>
-                    <h3 style={{ margin: 0, fontSize: '17px' }}>Credits & Top-Up Packs</h3>
+                    <h3 style={{ margin: 0, fontSize: '17px' }}>Credits & Tier Packs</h3>
                     <p style={{ ...styles.sectionSub, margin: '4px 0 0 0' }}>
-                        Select a credit pack below. Creating an organization uses <strong>100 credits</strong>.
+                        Tier thresholds: <strong>BASIC = 100</strong> • <strong>INTERMEDIATE = 300</strong> (+200) • <strong>ADVANCED = 500</strong> (+400 from 100).
                     </p>
                 </div>
 
@@ -141,7 +150,6 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
                 </div>
             </div>
 
-            {/* Clickable 4-Card Grid */}
             <div style={styles.grid}>
                 {CREDIT_PACK_OPTIONS.map((opt) => {
                     const isSelected = opt.id === selectedPackId;
@@ -219,7 +227,6 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
                 })}
             </div>
 
-            {/* Action Footer */}
             <div
                 style={{
                     display: 'flex',
@@ -235,11 +242,11 @@ export const CreditPacksGrid: React.FC<CreditPacksGridProps> = ({
                 <span style={{ fontSize: '13px', color: '#475569' }}>
                     {isFreeOption
                         ? freeCreditsClaimed
-                            ? 'One-time free credits already claimed. Select 100, 300, or 500 to request more.'
+                            ? 'One-time free credits already claimed. Select 100–500 to request more.'
                             : 'Ready to claim 100 Free Credits immediately.'
                         : hasPendingRequest
                             ? `Your request for +${pendingAmount} credits is awaiting Super Admin approval.`
-                            : `Selected: +${selectedPack.amount} Credits (sent to Super Admin for approval).`}
+                            : `Selected: +${selectedPack.amount} Credits (projected balance: ${currentCredits + selectedPack.amount}).`}
                 </span>
 
                 <button
