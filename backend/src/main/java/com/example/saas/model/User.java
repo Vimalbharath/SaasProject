@@ -39,11 +39,11 @@ public class User {
     @JoinColumn(name = "tenant_id")
     private Tenant tenant; // Nullable for Super Admin
     
-    @Column(nullable = false)
-    private Integer credits = 0;
-    
-    @Column(nullable = false)
+    @Column(name = "free_credits_claimed", nullable = false, columnDefinition = "boolean default false")
     private boolean freeCreditsClaimed = false;
+
+    @Column(name = "credits", nullable = false, columnDefinition = "integer default 0")
+    private Integer credits = 0;
 
     public boolean isFreeCreditsClaimed() { return freeCreditsClaimed; }
     public void setFreeCreditsClaimed(boolean freeCreditsClaimed) { this.freeCreditsClaimed = freeCreditsClaimed; }
